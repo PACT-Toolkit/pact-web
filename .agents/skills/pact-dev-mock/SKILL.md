@@ -57,14 +57,14 @@ If you add a new HTTP transport to the app (a raw `XMLHttpRequest`, `navigator.s
 
 ## Auto-login in mock mode
 
-`src/framework/auth/pact_auth/session.ts` short-circuits `validateSessionFromCookies()` when `isMock()`:
+`src/framework/auth/pact_auth/session.ts` short-circuits `validateSessionFromCookies()` when `isMock()`.
+The real cookie and gRPC validation follows the guard unchanged.
 
 ```ts
 export const validateSessionFromCookies = async (): Promise<Session | null> => {
   if (isMock()) {
     return { userId: MOCK_USER_ID, expiresAt: MOCK_SESSION_EXPIRES_AT };
   }
-  // ...real cookie + gRPC validation
 };
 ```
 
@@ -136,12 +136,11 @@ Bad - replaces the whole client in mock mode, fragile and hard to read in real m
 export const getPactAuthClient = () => isMock() ? mockClient : realClient;
 ```
 
-Good - early-return inside the function that actually wants the synthetic value:
+Good - early-return inside the function that actually wants the synthetic value (the real path follows the guard):
 
 ```ts
 export const validateSessionFromCookies = async () => {
   if (isMock()) return { userId: MOCK_USER_ID, expiresAt: FAR_FUTURE };
-  // ...real path
 };
 ```
 

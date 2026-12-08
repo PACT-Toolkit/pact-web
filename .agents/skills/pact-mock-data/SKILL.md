@@ -47,20 +47,22 @@ The central `db` lives at `mocks/data/dbFactory.ts`. The generic store is `mocks
    ```
 
 2. **`mocks/data/dbFactory.ts`** - register the repo and invoke the seeder at module load. Imports are alphabetical inside groups (`import-x/order` enforces this).
+   Add the `widgets` entry next to the existing entries of `db`.
 
    ```ts
    import { createWidgetMockData, mockWidget } from '@/src/app/widget/mock/data';
    import { type Widget } from '@/src/__codegen__/rest/widget';
 
    export const db = {
-     // ...
      widgets: new MockRepository<Widget>(mockWidget),
    };
 
    createWidgetMockData(db);
    ```
 
-3. **`src/app/<feature>/mock/handlers/{feature}.ts`** - write MSW handlers that read/write via `db.widgets.<op>()`. **Always use `*/...` glob paths** (see [Handler patterns](#handler-patterns) below). Choose the right prefix based on who calls the endpoint:
+3. **`src/app/<feature>/mock/handlers/{feature}.ts`** - write MSW handlers that read/write via `db.widgets.<op>()`. **Always use `*/...` glob paths** (see [Handler patterns](#handler-patterns) below). Choose the right prefix based on who calls the endpoint.
+   The first handler below serves an Orval-generated hook that calls `/v1/widgets`, so it uses the `*/v1/...` prefix.
+   The second serves a manual `httpClient` call via the proxy, so it uses `MSW_PACT_BASE`:
 
    | Caller | URL pattern | Example |
    |---|---|---|
@@ -75,10 +77,8 @@ The central `db` lives at `mocks/data/dbFactory.ts`. The generic store is `mocks
    import { MSW_PACT_BASE } from '@/src/framework/msw';
 
    export const handlers: RequestHandler[] = [
-     // Orval-generated hook calls /v1/widgets - use */v1/... prefix
      http.get('*/v1/widgets', () => HttpResponse.json(db.widgets.getAll())),
 
-     // Manual httpClient call via proxy - use MSW_PACT_BASE
      http.put(`${MSW_PACT_BASE}/widget/v1/widgets/:id`, async ({ params, request }) => {
        const { id } = params as { id: string };
        const body = (await request.json()) as { enabled: boolean };
@@ -93,12 +93,12 @@ The central `db` lives at `mocks/data/dbFactory.ts`. The generic store is `mocks
    ```
 
 4. **`mocks/handlers.ts`** - spread the feature's handlers into the central array. Import by the full file path (not the directory). Keep import order alphabetical.
+   Add the spread next to the existing entries.
 
    ```ts
    import { handlers as widgetHandlers } from '@/src/app/widget/mock/handlers/widget';
 
    export const handlers: RequestHandler[] = [
-     // ...
      ...widgetHandlers,
    ];
    ```
@@ -122,13 +122,17 @@ For singleton entities (one profile per session, etc.), seed exactly one row and
 
 ## Handler patterns
 
-**Always glob.** Paths must start with `*/`, never a leading slash:
+**Always glob.** Paths must start with `*/`, never a leading slash.
+
+Preferred: matches in the browser, Node setupServer, and the instrumentation hook.
 
 ```ts
-// ✅ matches in browser, Node setupServer, and instrumentation hook
 http.get('*/v1/widgets', () => ...);
+```
 
-// ❌ silently fails on the server side - leaks to the real backend
+Banned: silently fails on the server side and leaks to the real backend.
+
+```ts
 http.get('/v1/widgets', () => ...);
 ```
 
@@ -155,16 +159,17 @@ Server-side handlers (running under setupServer) read the cookie via `next/heade
 
 ## Stateless mock data (no `dbFactory` wiring needed)
 
-Not all `mock/data/` files need a `MockRepository`. If a feature's data is deterministic and read-only (e.g. a fixed set of generated rows, a static config), export constants directly and import them in the handler:
+Not all `mock/data/` files need a `MockRepository`. If a feature's data is deterministic and read-only (e.g. a fixed set of generated rows, a static config), export constants directly and import them in the handler.
+`mock/data/benchmark.ts` has no db wiring and only exports constants:
 
 ```ts
-// mock/data/benchmark.ts - no db wiring, just exports a constant
 export const TOTAL_ROWS = 200;
 export const MOCK_ROWS: RowResult[] = Array.from({ length: TOTAL_ROWS }, ...);
 ```
 
+`mock/handlers/benchmark.ts` imports them directly and uses no db:
+
 ```ts
-// mock/handlers/benchmark.ts - imports directly, no db
 import { MOCK_ROWS, TOTAL_ROWS } from '../data/benchmark';
 ```
 
@@ -172,7 +177,7 @@ Only add to `dbFactory.ts` when the data needs CRUD (create/update/delete) opera
 
 ## Scenario datasets selected by request parameters
 
-Keep the seeded dataset small. When a flow needs a large or failing dataset (a row ceiling, a mid-walk error), generate it per requested page inside the handler and pick it from a request parameter the UI can already send, documented in the data file. Example: the audit compliance report serves 300_000 synthetic rows when `sinceUnix` is before 2000-01-01 UTC and answers 500 from offset 600 when it is before 1990-01-01 UTC (see `src/app/audit/mock/data/audit_compliance_aggregate.ts`). Type the date into the Since picker to exercise it in `dev:mock`.
+Keep the seeded dataset small. When a flow needs a large or failing dataset (a row ceiling, a mid-walk error), generate it per requested page inside the handler and pick it from a request parameter the UI can already send, documented in the feature's docs. Example: the audit compliance report serves 300_000 synthetic rows when `sinceUnix` is before 2000-01-01 UTC and answers 500 from offset 600 when it is before 1990-01-01 UTC (see `src/app/audit/mock/data/audit_compliance_aggregate.ts`). Type the date into the Since picker to exercise it in `dev:mock`.
 
 ## What NOT to do
 
