@@ -143,6 +143,18 @@ Already-linked identities stay visible and removable in settings even when their
 `PACT_AUTH_GRPC_ADDR` (the app-runtime var pact-web used to dial pact-auth directly) was retired once auth moved behind pact-gateway - `client.ts` now talks to pact-auth exclusively through `PACT_GATEWAY_URL`.
 `PACT_AUTH_GRPC_ADDR_E2E` is unrelated and still required: it's a Playwright-only var (see `e2e/lib/seed.ts`) for direct-to-pact-auth test fixture seeding, out of scope for the app runtime.
 
+### CI
+
+The weekly workflow `.github/workflows/vendor-api-check.yml` checks the vendored specs under `schema/*/` against what upstream publishes.
+The per-PR drift checks in `ci.yml` only prove that `src/__codegen__` matches the specs already vendored.
+They cannot see a spec that changed upstream after the last `pnpm api:update`.
+On drift, the workflow opens or refreshes one tracking issue instead of failing a build.
+
+The workflow needs the `VENDOR_CHECK_TOKEN` repository secret.
+It is a read-only, fine-grained token with Contents access to the repos that the `schema/*/services.config.json` entries reference (`pact-gateway` and `pact-contracts`).
+The default `GITHUB_TOKEN` cannot read those repos.
+Without the secret, every scheduled run fails at the download step.
+
 ---
 
 ## Getting started
@@ -257,6 +269,28 @@ Full detail lives in `.agents/skills/`; this is a pointer index, not a restateme
 | shadcn/ui usage                                                          | `shadcn`                                         |
 
 Run `ls .agents/skills` to see what's installed locally; `.claude/skills` and `.cursor/skills` are symlinks to the same directory.
+
+### Dependency overrides
+
+`pnpm-workspace.yaml` lists the `overrides`.
+Each override exists only because a parent package pins or allows a vulnerable version.
+When the parent bumps, drop the override.
+`pnpm why <pkg>` names the parent.
+
+| Override                                         | Parent that pins the vulnerable version                                                                         |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `tar`                                            | `@vercel/container` (pins 7.5.11)                                                                               |
+| `js-yaml`                                        | `@vercel/python-analysis` (pins 4.1.1)                                                                          |
+| `@vercel/python-analysis>minimatch`              | `@vercel/python-analysis` (pins 10.1.1)                                                                         |
+| `smol-toml`                                      | `@vercel/container`, `@vercel/python-analysis`, `@vercel/rust` and `vercel` (pin 1.5.2)                         |
+| `handlebars`                                     | `@boundaries/elements`, used by `eslint-plugin-boundaries` (pins 4.7.9)                                         |
+| `@vercel/static-config>ajv`                      | `@vercel/static-config` (pins 8.6.3)                                                                            |
+| `path-to-regexp@<6.3.0`                          | `@vercel/node` and `@vercel/remix-builder` (pin 6.1.0)                                                          |
+| `path-to-regexp@>=8.0.0 <8.4.0`                  | `@vercel/backends`, `@vercel/express` and `@vercel/hono` (pin 8.3.0)                                            |
+| `vercel>undici`, `@vercel/node>undici`           | `vercel` (pins 5.29.0) and `@vercel/node` (pins 5.28.4); the major jump is safe only for these dev-tool parents |
+| `@vercel/blob>undici`, `jsdom>undici`            | `@vercel/blob` (`^6.23.0`) and `jsdom` (`^7.25.0`) allow releases below the patched floor                       |
+| `eslint-plugin-react-hooks>zod`                  | `eslint-plugin-react-hooks` (`^3.25.0 \|\| ^4.0.0`) allows releases below the patched floor                     |
+| `@vercel/cli-config>zod`, `@vercel/cli-auth>zod` | `@vercel/cli-config` and `@vercel/cli-auth` (pin 4.1.11)                                                        |
 
 ---
 
