@@ -35,7 +35,7 @@ Pick from this short list first - these cover ~95% of commits in this repo:
 | 🎨 | `:art:` | Improve code structure / formatting (no behaviour change) |
 | ⚡️ | `:zap:` | Improve performance |
 | 🔥 | `:fire:` | Remove code or files |
-| 📝 | `:memo:` | Add or update documentation (READMEs, AGENTS.md, comments-as-docs) |
+| 📝 | `:memo:` | Add or update documentation (READMEs, AGENTS.md, docs) |
 | 📚 | `:books:` | Update broader docs / skills / agent guidance |
 | ✅ | `:white_check_mark:` | Add or update tests (unit or E2E) |
 | 🔒 | `:lock:` | Fix a security issue or harden security |

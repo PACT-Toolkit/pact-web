@@ -44,8 +44,9 @@ Never use a generic name (`index.tsx` inside `ui/` is the only exception - it's 
 
 Each feature exposes its public API through `src/app/{feature}/index.ts`. It re-exports only the top-level component(s) consumers need. Sub-components that are only used internally do **not** need to appear in the barrel.
 
+Example: `src/app/test_lab/index.ts`.
+
 ```ts
-// src/app/test_lab/index.ts
 export { TestLabWorkbench } from './ui/TestLabWorkbench';
 ```
 

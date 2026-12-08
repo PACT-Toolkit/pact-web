@@ -263,6 +263,12 @@ independently re-fetch from pact-contracts in CI - that only happens locally via
 
 Use `uuidv4()` from the `uuid` package for all UUID generation. Import as: `import { v4 as uuidv4 } from 'uuid'`.
 
+### Comments
+
+Code carries no comments.
+Only tool directives (`eslint-disable`, `@ts-expect-error`, `'use client'`) and generated files keep them.
+Put the reasoning in names, tests, the commit message, the PR body or the docs instead.
+
 ### Styling
 
 Use **Tailwind CSS** utility classes for all styling. Avoid inline styles and CSS modules unless Tailwind cannot express the style.
