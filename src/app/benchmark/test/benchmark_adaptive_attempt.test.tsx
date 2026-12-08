@@ -67,7 +67,6 @@ describe('BenchmarkAdaptiveAttempt', () => {
     const attempt = screen.getByTestId('benchmark-adaptive-attempt');
     expect(within(attempt).queryByText('0')).not.toBeInTheDocument();
     expect(within(attempt).queryByText('0.000')).not.toBeInTheDocument();
-    // Blocking stage, classifier label and score are all absent.
     expect(within(attempt).getAllByText('-')).toHaveLength(3);
     expect(within(attempt).getByText('refusal')).toBeInTheDocument();
   });

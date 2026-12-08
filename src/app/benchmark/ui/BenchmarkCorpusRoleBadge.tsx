@@ -11,13 +11,6 @@ const LABEL: Record<BenchmarkCorpusDatasetRole, string> = {
 
 type Props = { role: BenchmarkCorpusDatasetRole };
 
-/**
- * Per-row pill showing a corpus dataset's train/eval role. 'unknown' (an
- * empty role on the wire, meaning not yet backfilled -- see
- * benchmark_corpus_library.ts) gets a visibly muted treatment distinct from
- * both known roles, rather than blending in as if it were a third normal
- * category.
- */
 export const BenchmarkCorpusRoleBadge = ({ role }: Props) => (
   <span
     className={cn(

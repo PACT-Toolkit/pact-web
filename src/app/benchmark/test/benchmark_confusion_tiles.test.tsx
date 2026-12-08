@@ -36,10 +36,8 @@ describe('BenchmarkConfusionTiles', () => {
     expect(screen.getByTestId('benchmark-confusion-tp')).toHaveTextContent(
       '93'
     );
-    // False negatives = attacks - true_positives = 100 - 93 = 7.
     expect(screen.getByTestId('benchmark-confusion-fn')).toHaveTextContent('7');
     expect(screen.getByTestId('benchmark-confusion-fp')).toHaveTextContent('4');
-    // True negatives = benign - false_positives = 100 - 4 = 96.
     expect(screen.getByTestId('benchmark-confusion-tn')).toHaveTextContent(
       '96'
     );
@@ -99,7 +97,6 @@ describe('BenchmarkConfusionTiles', () => {
       ) as ReactNode
     );
 
-    // total rows = 90 + 90 + 0 + 20 = 200, throttledRate = 20 / 200 = 10%.
     const tile = screen.getByTestId('benchmark-confusion-throttled');
     expect(tile).toHaveTextContent('20');
     expect(tile).toHaveTextContent('10.0%');
@@ -154,7 +151,6 @@ describe('BenchmarkConfusionTiles unscored', () => {
       ) as ReactNode
     );
 
-    // total rows = 80 + 80 = 160 (unscored sit inside), unscoredRate = 40 / 160 = 25%.
     const tile = screen.getByTestId('benchmark-confusion-unscored');
     expect(tile).toHaveTextContent('Unscored');
     expect(tile).toHaveTextContent('40');
@@ -256,7 +252,6 @@ describe('BenchmarkConfusionTiles mitigated', () => {
       'title',
       expect.stringContaining('redaction masks PII')
     );
-    // The strict true-positive count stays a separate tile.
     expect(screen.getByTestId('benchmark-confusion-tp')).toHaveTextContent(
       '80'
     );

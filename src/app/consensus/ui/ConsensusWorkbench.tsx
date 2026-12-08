@@ -13,24 +13,12 @@ import { Switch } from '@/src/components/ui/switch';
 import { useDecisionsWindow } from '@/src/lib/decisions/use_decisions_window';
 import { useLocalPagination } from '@/src/lib/use_local_pagination';
 
-// Operational console over consensus arbitration (pipeline stage 2.5):
-// per-model votes, agreement, quorum, and (whole-request) latency for every
-// pact.decisions event whose payload carries a `consensus` sub-object.
-// Sourced from the same audit feed as /audit and /filter -- no new backend
-// endpoint, this is purely a different lens over pact.decisions. Chrome
-// and fetch cadence live in DecisionsConsoleShell + useDecisionsWindow,
-// shared with the other consoles.
 export const ConsensusWorkbench = () => {
   const [flaggedOnly, setFlaggedOnly] = useState(false);
 
   const { events, error, isLoading, isValidating, refresh } =
     useDecisionsWindow();
 
-  // Only events whose payload has a consensus sub-object become records --
-  // stage 2.5 didn't run for the rest (classifier score was confident
-  // enough on its own). This is expected to be a small fraction of the
-  // total pact.decisions volume, especially with the stub classifier
-  // engine, which rarely lands in the escalation band.
   const records = useMemo(() => extractConsensusRecords(events), [events]);
 
   const flaggedCount = useMemo(
@@ -38,10 +26,6 @@ export const ConsensusWorkbench = () => {
     [records]
   );
 
-  // Client-side only -- this is presentation over an already-fetched page,
-  // not a server-side param (pact-audit's QueryEvents has no notion of
-  // "flagged"). useLocalPagination clamps the page back into range when
-  // toggling the filter shrinks the list.
   const visibleRecords = useMemo(
     () =>
       flaggedOnly
@@ -52,8 +36,6 @@ export const ConsensusWorkbench = () => {
 
   const pagination = useLocalPagination(visibleRecords, PAGE_SIZE);
 
-  // Two distinct empty situations over the same slot: nothing escalated at
-  // all vs. nothing flagged among the loaded records ("Flagged only" on).
   const noneLoaded = records.length === 0;
 
   return (

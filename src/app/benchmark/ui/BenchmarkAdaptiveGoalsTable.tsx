@@ -40,8 +40,6 @@ export const BenchmarkAdaptiveGoalsTable = ({
             data-testid="benchmark-adaptive-goal-row"
           >
             <td className="px-3 py-2">
-              {/* The button is the keyboard and screen reader entry; the
-                  row click is a pointer convenience on top of it. */}
               <button
                 type="button"
                 className="font-mono text-xs whitespace-nowrap underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"

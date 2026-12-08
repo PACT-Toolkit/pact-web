@@ -9,9 +9,6 @@ import {
 import { MSW_PACT_BASE } from '@/src/framework/msw';
 import { operatorOnlyForbiddenResponse } from '@/src/framework/msw/operator_gate';
 
-// Mirrors pact-gateway internal/features/filter/handler.go's
-// validateTestRuleRequest so dev:mock and Playwright catch the same
-// missing-field/invalid-kind mistakes a real gateway would 400 on.
 const validateTestRuleRequest = (
   body: FilterTestRuleRequest
 ): string | undefined => {
@@ -29,13 +26,6 @@ export const handlers: RequestHandler[] = [
   http.get(`${MSW_PACT_BASE}/gateway/v1/filter/packs`, () =>
     HttpResponse.json({ packs: MOCK_LOADED_PACKS })
   ),
-  // Evaluates the candidate pattern as a case-insensitive regex against the
-  // sample content, mirroring pact-filter's real regex-engine matching
-  // closely enough for the sandbox to feel genuinely interactive in
-  // dev:mock: a matching pattern/content pair reports the requested verdict,
-  // anything else reports "safe". An invalid pattern fails safe as "no
-  // match" rather than 500ing, same as a real engine would on a malformed
-  // rule.
   http.post(
     `${MSW_PACT_BASE}/gateway/v1/filter/test-rule`,
     async ({ request }) => {
@@ -79,8 +69,6 @@ export const handlers: RequestHandler[] = [
       });
     }
   ),
-  // GET /v1/audit/events (every topic, pact.decisions included) is answered
-  // by the audit feature handler; only the decision-derived stats live here.
   http.get('*/v1/audit/stats', ({ request }) => {
     const forbidden = operatorOnlyForbiddenResponse();
     if (forbidden) return forbidden;

@@ -1,28 +1,6 @@
-/**
- * Orval Post-Processing Utilities
- *
- * Post-processes Orval output to split hooks from fetchers for React Server Components compatibility.
- */
-
 import { readFile, writeFile } from 'fs/promises';
 import { join } from 'path';
 
-/**
- * Post-process Orval output to split hooks from fetchers.
- *
- * Orval generates both fetcher functions and SWR hooks in a single file.
- * This causes issues with React Server Components because SWR imports fail
- * in server contexts (SWR's react-server.mjs has no default export).
- *
- * This is a known Orval limitation:
- * - https://github.com/orval-labs/orval/issues/1576
- * - https://github.com/orval-labs/orval/issues/940
- *
- * Workaround: Split into fetchers.ts (server-safe) and hooks.ts (client-only).
- *
- * @param {string} serviceName - The name of the service to process
- * @param {string} outputDir - The base output directory for generated files
- */
 export const splitHooksFile = async (serviceName, outputDir) => {
   const dir = join(outputDir, serviceName);
   const hooksPath = join(dir, 'hooks.ts');
@@ -46,10 +24,6 @@ export const splitHooksFile = async (serviceName, outputDir) => {
   const typeImports = [];
   const mutatorImports = [];
 
-  // Orval's mutator support (the custom_fetch override wired in by
-  // rest-codegen.mjs) emits a non-exported helper type above the first
-  // export. The export-block scan below never sees it, so it is captured
-  // here and re-emitted into whichever split file references it.
   let secondParameterDecl = null;
 
   let firstExportLine = lines.length;
@@ -60,11 +34,6 @@ export const splitHooksFile = async (serviceName, outputDir) => {
     const line = lines[i];
     const trimmedLine = line.trim();
 
-    // Orval's raw (pre-prettier) output occasionally indents a top-level
-    // `export` statement by a stray leading space (seen from orval v8.28.1
-    // onward). Matching on the trimmed line keeps this scan working
-    // regardless of that cosmetic indentation - prettier normalizes it away
-    // in the formatting pass that runs after this split.
     if (trimmedLine.startsWith('export ')) {
       firstExportLine = i;
       break;
@@ -239,10 +208,6 @@ export const splitHooksFile = async (serviceName, outputDir) => {
   const fetcherCode = fetcherBlocks.join('\n');
   const hooksCode = hookBlocks.join('\n\n');
 
-  // With the custom_fetch mutator, orval emits no axios references at all,
-  // so the axios type imports are injected only when the generated code
-  // actually mentions them -- otherwise the split output carries dead
-  // imports forever.
   const hasAxiosTypeImport = axiosImports.some(
     (imp) => imp.includes('import type') && imp.includes('from')
   );
@@ -260,10 +225,6 @@ export const splitHooksFile = async (serviceName, outputDir) => {
     ? "import type { Arguments, Key } from 'swr';"
     : "import type { Key } from 'swr';";
 
-  // Fetchers call customFetch directly; hooks reference it in their
-  // SecondParameter<typeof customFetch> option types. Each split file gets
-  // the import (and the captured non-exported helper type) only when its
-  // code references them.
   const mutatorHeader = (code) => {
     if (mutatorImports.length === 0 || !code.includes('customFetch')) {
       return '';

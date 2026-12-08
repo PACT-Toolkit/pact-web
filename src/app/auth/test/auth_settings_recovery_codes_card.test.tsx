@@ -17,10 +17,6 @@ const renderCard = (canGenerate: boolean) =>
   );
 
 describe('AuthSettingsRecoveryCodesCard', () => {
-  // This gate used to be TOTP-only. A passkey now qualifies too
-  // (pact-auth accepts a passkey step-up for RegenerateRecoveryCodes), so
-  // the card takes a pre-computed `canGenerate` instead of deciding for
-  // itself which factor types count.
   it('disables the button and explains why when the account has no qualifying factor', () => {
     renderCard(false);
 

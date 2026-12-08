@@ -18,53 +18,8 @@ import {
 import { appendForwardedFor, inboundClientIp } from '@/src/lib/proxy/client_ip';
 import { getGatewayBaseUrl } from '@/src/lib/proxy/gateway_url';
 
-// Server-side pact-auth client. Speaks REST/JSON against pact-gateway's
-// /v1/auth/* proxy (PACT_GATEWAY_URL) instead of dialing pact-auth's gRPC
-// port directly - the mesh-mTLS rollout closed that listener to allowlisted
-// workloads, so pact-web's plaintext connect-node dial started failing at
-// the TLS preface.
-//
-// The wire types imported above come from the auth REST codegen
-// (`schema/auth/`, `pnpm run rest:codegen`), which mirrors pact-gateway's
-// own `api/swagger/auth.yaml` - the same "gateway owns a per-tag swagger
-// slice" convention already used for benchmark/check/classifier/etc. Only
-// the generated *types* are used here: the generated fetchers/hooks in
-// `src/__codegen__/rest/auth/{fetchers,hooks}.ts` target the browser-facing
-// `/api/pact/gateway/v1/*` catch-all proxy and have no way to attach a
-// caller-supplied bearer token, which every session-authed method below
-// needs (the caller passes the token as a plain argument, not a cookie).
-//
-// The one exception is the end-user client IP: authRequest
-// reads it from `next/headers` via inboundRequestHeaders() below, purely
-// to forward it on to pact-gateway (see the X-Forwarded-For comment on
-// authRequest). That read is wrapped so it is a clean no-op outside an
-// active request scope, which is what keeps this module's original
-// testability property intact - none of the tests in client.test.ts need
-// to mock `next/headers` to exercise the request-building logic.
-//
-// Every method here preserves the exact name, argument shape, and
-// zero-valued-field return shape the old protobuf-backed client had, so
-// none of the 20+ route handlers under app/api/auth/** (or session.ts /
-// factors.ts) needed to change.
-//
-// Never import this from a Client Component - the `server-only` import
-// enforces it at build time.
-
 const AUTH_BASE_PATH = '/v1/auth';
 
-// Fallback inverse of pact-gateway's HTTPStatusFromGRPC
-// (internal/boundary/boundary.go), used only when the response body doesn't
-// carry a recognised `code` slug (see GATEWAY_BODY_CODE_TO_CODE below) -
-// most notably pact-gateway's middleware error paths (authMiddleware's 401,
-// the rate limiter's 429, requirePermission's 403), which return plain text,
-// not JSON. Necessarily lossy in one place: InvalidArgument,
-// FailedPrecondition, and OutOfRange all collapse to 400 on the wire, so a
-// bare 400 with no body code always decodes to InvalidArgument even when the
-// upstream gRPC code was one of the other two. Same story for Canceled vs
-// DeadlineExceeded on 504. That was a real, confirmed gap for the
-// gRPC-mapped error paths - closed by the stable `code` slug on
-// those responses, which authRequest below now prefers over this table
-// whenever it's present.
 const httpStatusToCode = (status: number): Code => {
   switch (status) {
     case 400:
@@ -90,15 +45,6 @@ const httpStatusToCode = (status: number): Code => {
   }
 };
 
-// pact-gateway's stable error-body code slugs, on every
-// gRPC-mapped error path: `{"code": "<slug>", "error": "<stable msg>"}`
-// with a JSON content-type. This is the authoritative source for the
-// `Code` on those paths - notably failed_precondition and out_of_range,
-// which httpStatusToCode above can't tell apart from invalid_argument since
-// all three share HTTP 400 on the wire. A slug not listed here (or a body
-// that isn't valid JSON, as pact-gateway's own middleware error paths
-// aren't - see httpStatusToCode's docstring) falls back to the
-// status-based mapping in authRequest.
 const GATEWAY_BODY_CODE_TO_CODE: Readonly<Record<string, Code>> = {
   invalid_argument: Code.InvalidArgument,
   failed_precondition: Code.FailedPrecondition,
@@ -119,11 +65,6 @@ type GatewayErrorBody = {
   error?: string;
 };
 
-// Parses pact-gateway's error envelope out of a raw response
-// body. Returns undefined for anything that isn't a JSON object - a plain
-// error string from pact-gateway's middleware paths, an empty body, or any
-// other non-conforming payload - so the caller can fall back to the
-// status-based mapping cleanly instead of throwing on JSON.parse.
 const parseGatewayErrorBody = (text: string): GatewayErrorBody | undefined => {
   let parsed: unknown;
   try {
@@ -137,11 +78,6 @@ const parseGatewayErrorBody = (text: string): GatewayErrorBody | undefined => {
     : undefined;
 };
 
-// Best-effort read of the inbound request's headers via next/headers.
-// `headers()` throws (or is simply unavailable) outside an active request
-// scope - build time, unit tests, and any script that imports this module
-// directly - and none of those cases should ever fail or block an auth
-// request, so every failure mode collapses to "no headers available".
 const inboundRequestHeaders = async (): Promise<Headers | undefined> => {
   try {
     return await nextHeaders();
@@ -155,22 +91,16 @@ type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 type AuthRequestOptions = {
   method: Method;
   path: string;
-  // Bearer token for session-authed endpoints. Omit for the public ones
-  // (login, register, password-reset, etc).
   sessionToken?: string;
   body?: unknown;
   query?: Record<string, string | undefined>;
 };
 
-// Builds the ConnectError for a response that is not a pact-gateway JSON
-// reply, and logs its status and content-type server-side. The body is
-// never logged or put in the message: it can be arbitrary upstream markup.
 const unexpectedUpstreamResponse = (
   res: Response,
   opts: AuthRequestOptions,
   code: Code
 ): ConnectError => {
-  // Server-only module and no server logger exists; stdout is the log sink.
   // eslint-disable-next-line no-console
   console.warn('pact-auth: unexpected upstream response', {
     method: opts.method,
@@ -182,10 +112,6 @@ const unexpectedUpstreamResponse = (
   return new ConnectError(`pact-gateway returned HTTP ${res.status}`, code);
 };
 
-// Shared fetch wrapper for every /v1/auth/* call. Throws a ConnectError
-// with a mapped `Code` on any non-2xx response or network failure, so
-// mapPactAuthError() and every route handler's `instanceof ConnectError` /
-// `err.code` branch keep working unmodified.
 const authRequest = async <T>(opts: AuthRequestOptions): Promise<T> => {
   const url = new URL(`${AUTH_BASE_PATH}${opts.path}`, getGatewayBaseUrl());
   if (opts.query) {
@@ -200,14 +126,6 @@ const authRequest = async <T>(opts: AuthRequestOptions): Promise<T> => {
     headers.set('authorization', `Bearer ${opts.sessionToken}`);
   }
 
-  // Forward the end-user's client IP to pact-gateway, which
-  // keys its per-IP rate buckets on the right-most X-Forwarded-For hop
-  // under PACT_TRUST_XFF=true. pact-web is the gateway's single trusted
-  // proxy hop (trustedProxyHops=1), so exactly one hop is appended here -
-  // never more, and never replacing a value already on this (freshly
-  // built) outbound header. The inbound request scope may be unavailable
-  // (see inboundRequestHeaders above), in which case no header is set and
-  // the request proceeds exactly as it did before this change.
   const inbound = await inboundRequestHeaders();
   if (inbound) {
     const clientIp = inboundClientIp(inbound);
@@ -238,10 +156,6 @@ const authRequest = async <T>(opts: AuthRequestOptions): Promise<T> => {
   const text = await res.text();
 
   if (!res.ok) {
-    // Prefer the gateway's own body code over the HTTP-status
-    // fallback whenever it's present and recognised - see
-    // GATEWAY_BODY_CODE_TO_CODE's docstring for why the status alone can't
-    // always tell the right Code apart.
     const errorBody = parseGatewayErrorBody(text);
     const bodyCode =
       typeof errorBody?.code === 'string'
@@ -249,10 +163,6 @@ const authRequest = async <T>(opts: AuthRequestOptions): Promise<T> => {
         : undefined;
     const code = bodyCode ?? httpStatusToCode(res.status);
 
-    // The body text is user-visible only when it is the gateway's own JSON
-    // error envelope. Anything else (a CDN challenge page, a proxy 502
-    // page, a plain-text middleware reply) gets a generic status-based
-    // message so raw upstream markup never reaches /login.
     if (typeof errorBody?.error === 'string' && errorBody.error) {
       throw new ConnectError(errorBody.error, code);
     }
@@ -264,20 +174,9 @@ const authRequest = async <T>(opts: AuthRequestOptions): Promise<T> => {
   try {
     return JSON.parse(text) as T;
   } catch {
-    // A 2xx that is not JSON (for example an access-gate login page)
-    // means something other than pact-gateway answered.
     throw unexpectedUpstreamResponse(res, opts, Code.Unavailable);
   }
 };
-
-// -- Response shapes ----------------------------------------------------
-//
-// pact-gateway reuses a single auth.SessionResponse definition across every
-// session-issuing endpoint (login, confirmPasswordReset, verifyEmail,
-// verifyMfa, handleCallback, finishPasskeyLogin) - mirrored below as one
-// local shape, normalised to the same never-undefined fields the old
-// protobuf messages always returned (protobuf has no concept of an absent
-// scalar; REST/JSON does).
 
 export type AuthSessionResult = {
   sessionToken: string;
@@ -357,11 +256,6 @@ export type AuthRecoveryCodesResult = {
 
 export type AuthPasskeyCeremonyResult = {
   ceremonyId: string;
-  // pact-auth's go-webauthn options are raw JSON on pact-gateway's wire.
-  // Kept as bytes here (encoded below) so the four passkey route handlers
-  // - which already do
-  // `JSON.parse(new TextDecoder().decode(resp.optionsJson))` - don't need
-  // to change.
   optionsJson: Uint8Array;
 };
 
@@ -374,17 +268,8 @@ const toCeremonyResult = (
 
 export type AuthFinishPasskeyRegistrationResult = {
   credentialId: string;
-  // Undefined (not an empty array) when pact-auth issued no codes - it only
-  // provisions recovery codes the first time an account has none at all, so
-  // a TOTP user's existing batch is never silently rotated by adding a
-  // passkey. Preserving the absent/present distinction (rather than
-  // collapsing to `?? []` like the other recovery-codes results in this
-  // file) is what lets the UI tell "nothing to show" apart from "pact-auth
-  // issued zero codes", which would otherwise look identical.
   recoveryCodes?: string[];
 };
-
-// -- Client ---------------------------------------------------------------
 
 export interface PactAuthClient {
   login(req: { email: string; password: string }): Promise<AuthSessionResult>;
@@ -406,9 +291,6 @@ export interface PactAuthClient {
     code: string;
     isRecovery: boolean;
   }): Promise<AuthSessionResult>;
-  // Alternative to verifyMfa's TOTP/recovery-code step-up:
-  // completes the same outstanding mfa_token via a WebAuthn assertion
-  // instead of a code.
   beginMfaPasskey(req: {
     mfaToken: string;
   }): Promise<AuthPasskeyCeremonyResult>;
@@ -478,9 +360,6 @@ export interface PactAuthClient {
   }): Promise<void>;
 }
 
-// Decodes the Uint8Array shape the four passkey route handlers build via
-// `new TextEncoder().encode(JSON.stringify(...))` back into the plain JSON
-// object pact-gateway's wire format expects.
 const decodeCeremonyJson = (bytes: Uint8Array): unknown =>
   JSON.parse(new TextDecoder().decode(bytes));
 

@@ -17,11 +17,6 @@ const renderPanel = () =>
     ) as ReactNode
   );
 
-// spotlightFormatLabel(undefined) returns "Unknown", so before
-// this fix the panel flashed "Current format: Unknown" on every mount while
-// GET /v1/config was still in flight -- indistinguishable from a resolved
-// response that genuinely has no spotlightFormat. The loading state must
-// show its own copy, and "Unknown" must be reserved for a settled response.
 describe('GatewaySpotlightPanel current-format copy', () => {
   it('shows a loading placeholder, not Unknown, while the config fetch is in flight', async () => {
     server.use(

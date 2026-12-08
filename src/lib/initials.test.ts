@@ -21,7 +21,6 @@ describe('computeInitials', () => {
     });
 
     it('strips diacritics so accented names degrade to ASCII', () => {
-      // Combining marks (NFD) are stripped after normalisation.
       expect(computeInitials('Élon Müsk', 'ignored')).toBe('EM');
     });
 

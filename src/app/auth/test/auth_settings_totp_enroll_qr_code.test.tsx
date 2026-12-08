@@ -10,10 +10,6 @@ import { QrCodeTile } from '@/src/framework/qr';
 const OTPAUTH_URL =
   'otpauth://totp/PACT:mock-user?secret=MOCKSECRETMOCKSECRETMOCK&issuer=PACT';
 
-// AuthSettingsTotpEnrollQrCode is a thin TOTP-specific composition over the
-// shared QrCodeTile (src/framework/qr) - the QR rendering itself is tested
-// there. This just pins the wiring: the right test id, an accessible
-// title, and the otpauth URI passed through unchanged.
 describe('AuthSettingsTotpEnrollQrCode', () => {
   it('renders under the totp-qr-code test id with an accessible title', () => {
     const { container } = render(

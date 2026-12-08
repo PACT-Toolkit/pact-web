@@ -1,7 +1,3 @@
-// Data shapes the settings panel renders. Mirror the projections returned
-// by `src/framework/auth/pact_auth/factors.ts`, intentionally narrowed to
-// the fields the UI actually displays.
-
 export type MfaFactor = {
   factorId: string;
   type: string;

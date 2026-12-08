@@ -7,9 +7,6 @@ import { OAUTH_PROVIDERS } from '@/src/app/auth/domain/oauth_providers';
 import { AuthSettingsSignInMethodsPanel } from '@/src/app/auth/ui/settings/AuthSettingsSignInMethodsPanel';
 import { type MfaFactor, type Passkey } from '@/src/app/auth/ui/settings/types';
 
-// AuthSettingsSignInMethodsPanel only calls router.refresh() from card
-// onChanged callbacks, none of which fire on mount - a stub is enough to
-// satisfy the `useRouter()` call, no navigation is exercised here.
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
@@ -53,10 +50,6 @@ const recoveryCodesButton = () =>
   screen.getByRole('button', { name: /generate recovery codes/i });
 
 describe('AuthSettingsSignInMethodsPanel', () => {
-  // An unverified, pending-enrollment TOTP factor
-  // (created by totp/enroll/begin, before enroll/confirm) must not unlock
-  // recovery-code generation - mirrors pact-auth's RegenerateRecoveryCodes
-  // gate, which checks HasVerifiedTOTPFactor, not "any TOTP row exists".
   it('disables recovery-code generation for an unverified-TOTP-only account', () => {
     renderPanel([unverifiedTotpFactor], []);
 

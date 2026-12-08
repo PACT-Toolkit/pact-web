@@ -7,16 +7,6 @@ import { collectDecisionControls } from '@/src/framework/decisions/control_frame
 import { decisionLabel } from '@/src/framework/decisions/decision_outcome';
 import { type DecisionPayload } from '@/src/lib/decisions/decision_payload';
 
-// Actor/user filtering has no server-side query param -- pact-gateway's
-// QueryAuditEventsParams only exposes topic/requestId/sinceUnix/untilUnix
-// (see pact-audit internal/store/events.go buildWhere; user_id is always
-// pinned to the session, never caller-supplied). We apply this filter
-// client-side over the fetched page instead of inventing a backend param.
-//
-// Collects every actor-identifying string we can find on a row: the
-// row-level userId (present on most topics) plus topic-specific identity
-// fields (email on pact.auth) that help distinguish rows when userId is
-// absent (system-initiated events) or opaque.
 const actorCandidates = (
   event: AuditAuditEventResponse,
   variant: AuditEventVariant
@@ -39,8 +29,6 @@ const actorCandidates = (
   return out;
 };
 
-// Case-insensitive substring match against every actor candidate on the
-// row. An empty query always matches (filter is a no-op).
 export const matchesActorFilter = (
   event: AuditAuditEventResponse,
   variant: AuditEventVariant,
@@ -54,10 +42,6 @@ export const matchesActorFilter = (
   );
 };
 
-// Converts an <input type="datetime-local"> value (local time, no
-// timezone) to unix seconds for the sinceUnix/untilUnix query params.
-// Returns undefined for an empty or unparsable value so callers can spread
-// it straight into the params object without an extra guard.
 export const localDateTimeToUnixSeconds = (
   value: string
 ): number | undefined => {
@@ -67,11 +51,6 @@ export const localDateTimeToUnixSeconds = (
   return Number.isNaN(ms) ? undefined : Math.floor(ms / 1000);
 };
 
-// The gateway only filters on a control when BOTH halves are given (it
-// answers 400 "controlFramework and controlId must be set together"
-// otherwise), so a half-set pair sends neither param. Returns undefined for
-// both-empty and half-set so callers can spread the result into the params
-// object without an extra guard.
 export const controlFilterParams = (
   framework: string,
   id: string
@@ -83,8 +62,6 @@ export const controlFilterParams = (
     : undefined;
 };
 
-// Mirrors the gateway's control filter for the MSW handler: true when any
-// stage sub-object of the payload carries the framework+id control.
 export const matchesControlFilter = (
   payload: DecisionPayload,
   framework: string,
@@ -94,9 +71,6 @@ export const matchesControlFilter = (
     (control) => control.framework === framework && control.id === id
   );
 
-// Options for the decision-outcome filter, derived from the generated query
-// param enum so a value the gateway adds shows up here without a hand-kept
-// list. The empty value is "any outcome" (param omitted).
 export const DECISION_FILTER_OPTIONS: { value: string; label: string }[] = [
   { value: '', label: 'Any decision' },
   ...Object.values(GetAuditEventsDecision).map((value) => ({
@@ -110,9 +84,6 @@ const isDecisionFilterValue = (
 ): value is GetAuditEventsDecision =>
   Object.values<string>(GetAuditEventsDecision).includes(value);
 
-// The `decision` query param for the selected outcome. Returns undefined for
-// "any" or an unrecognised value (the gateway 400s on anything but a known
-// outcome), so callers can spread the result into the params object.
 export const decisionFilterParams = (
   value: string
 ): { decision: GetAuditEventsDecision } | undefined =>

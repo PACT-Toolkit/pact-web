@@ -2,20 +2,9 @@ import { expect, test } from '@playwright/test';
 
 import { makeAxeBuilder } from '../../../../playwright/axe-fixture';
 
-// Coverage: Test Lab's "Save to corpus" and run-history save/list now
-// go through the gateway's session-authenticated routes
-// (POST /v1/benchmark/corpus, GET+POST /v1/benchmark/testlab/runs) instead of
-// the retired direct pact-benchmark proxy that injected an X-Pact-Actor
-// header. dev:mock's handlers (src/app/test_lab/mock/handlers/test_lab.ts)
-// serve the same seeded db-backed behavior at the new
-// /api/pact/gateway/v1/benchmark/... paths.
 test.describe('Test Lab', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/test-lab');
-    // Run history renders from the seeded mock rows (see
-    // createTestLabRunsMockData) once the initial GET
-    // /v1/benchmark/testlab/runs resolves -- waiting for a row confirms
-    // hydration has completed before any test interacts with the page.
     await expect(page.getByTestId('test-lab-run-row').first()).toBeVisible();
   });
 
@@ -34,7 +23,6 @@ test.describe('Test Lab', () => {
     await expect(page.getByTestId('test-lab-result-decision')).toHaveText(
       'ALLOW'
     );
-    // Only a blocked result renders the save-to-corpus action.
     await expect(page.getByTestId('test-lab-save-to-corpus')).toHaveCount(0);
 
     await expect(page.getByTestId('test-lab-run-row')).toHaveCount(
@@ -61,8 +49,6 @@ test.describe('Test Lab', () => {
       'BLOCK'
     );
 
-    // The run is saved via POST /v1/benchmark/testlab/runs and appears at
-    // the top of the (optimistically updated) history list.
     await expect(page.getByTestId('test-lab-run-row')).toHaveCount(
       rowCountBefore + 1
     );
@@ -82,10 +68,6 @@ test.describe('Test Lab', () => {
   test('a previously failed run shows a FAILED badge and error summary, not a green ALLOW', async ({
     page,
   }) => {
-    // createTestLabRunsMockData seeds one status=error row
-    // (run-3) alongside the allow/block rows, so dev:mock exercises the
-    // failed-run history render without needing to trigger a live
-    // /v1/check failure first.
     const failedRow = page
       .getByTestId('test-lab-run-row')
       .filter({ has: page.getByText('FAILED') });
@@ -113,10 +95,7 @@ test.describe('Test Lab', () => {
     await expect(page.getByTestId('test-lab-result-decision')).toHaveText(
       'BLOCK'
     );
-    // Every stage renders as not run; only the Result node blocks.
     await expect(page.getByText('SKIP', { exact: true })).toHaveCount(4);
-    // The refusal is a block, not a failed check: the seeded FAILED row is
-    // still the only one.
     await expect(
       page
         .getByTestId('test-lab-run-row')

@@ -31,12 +31,6 @@ const selectClassName = 'h-9 rounded-md border bg-background px-3 text-sm';
 const textareaClassName =
   'w-full resize-none rounded-md border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:outline-none';
 
-// TestRule sandbox (pact-gateway POST /v1/filter/test-rule).
-// Paste a candidate rule (pattern + verdict)
-// and a sample and see whether pact-filter's engine would match it, before
-// creating the rule for real via POST /v1/rules. No side effects -- nothing
-// here is persisted or audited (see pact-gateway
-// internal/features/filter/handler.go's testRule docblock).
 export const FilterTestRuleSandbox = () => {
   const [form, setForm] = useState<TestRuleFormState>(DEFAULT_TEST_RULE_FORM);
   const [validationError, setValidationError] = useState<string | undefined>(

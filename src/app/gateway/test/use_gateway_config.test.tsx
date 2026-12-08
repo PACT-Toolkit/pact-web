@@ -7,19 +7,6 @@ import { SWRTestProvider } from '@/mocks/swr_test_provider';
 import { useGatewayConfig } from '@/src/app/gateway/domain/use_gateway_config';
 import { MSW_PACT_BASE } from '@/src/framework/msw';
 
-// The mock-mode default (src/app/gateway/mock/data/gateway.ts's
-// mockGatewayConfig seed) sets sandboxEnabled/diagnosticsEnabled to true so
-// the Playwright suite can demonstrate a live hostile-external_ref verdict and a
-// causal-span BLOCK example without any setup step. Real dev deployments
-// default SANDBOX_ENABLED to false (pact-gateway internal/app/config.go), and
-// GatewaySandboxPanel/GatewayDiagnosticsPanel each render an explicit
-// disabled-state message when config says so instead of an empty table --
-// this is the "sandbox-disabled variant" the issue asks be demonstrable in
-// mock mode. Playwright has no per-test MSW handler override in this repo
-// (see the docblock in mock/data/gateway.ts), so this hook-level test
-// exercises the data layer both panels branch on, using the same
-// server.use() override pattern already established by
-// use_policy_rules.test.tsx / dashboard_pipeline_stats.test.tsx.
 describe('useGatewayConfig', () => {
   it('reflects the mock-mode default: sandbox and diagnostics enabled', async () => {
     const { result } = renderHook(() => useGatewayConfig(), {

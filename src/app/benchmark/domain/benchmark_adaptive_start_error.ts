@@ -6,11 +6,6 @@ import {
 
 const CONFLICT_STATUS = 409;
 
-/**
- * Display text for a rejected campaign start. 409 gets a fixed message; every
- * other status shows the server's own reason (a 400 carries "no attacker
- * configured" or a corpus refusal) or a status-based fallback.
- */
 export const describeAdaptiveStartError = (
   status: number,
   data: string | ServerErrorBody | undefined

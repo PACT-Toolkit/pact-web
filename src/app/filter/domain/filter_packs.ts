@@ -1,10 +1,5 @@
 import { type FilterLoadedPackResponse } from '@/src/__codegen__/rest/filter';
 
-// Display helpers for GET /v1/filter/packs (pact-gateway).
-// Read-only introspection: pact-filter reports pack/engine
-// metadata only, never rule bodies. Packs are not user-scoped, so every
-// authenticated caller sees the same set (mirrors GET /v1/rules).
-
 export const engineKindLabel = (engineKind: string): string => {
   switch (engineKind) {
     case 'regex':
@@ -34,7 +29,6 @@ export const packSourceBadgeClass = (source: string): string =>
     ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
     : 'bg-muted text-muted-foreground';
 
-// Newest-loaded-first, matching the audit feed's own newest-first convention.
 export const sortPacksByLoadedAt = (
   packs: FilterLoadedPackResponse[]
 ): FilterLoadedPackResponse[] =>

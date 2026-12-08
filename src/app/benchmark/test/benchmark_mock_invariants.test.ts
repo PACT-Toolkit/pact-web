@@ -7,16 +7,8 @@ import {
   MOCK_ABLATION_RUN_ID,
 } from '@/src/app/benchmark/mock/data/benchmark_ablation';
 
-// The default share of lost rows (errors + unscored + throttled) above which
-// the benchmark service flags a run degraded. A run may carry its own, higher
-// threshold, so only the flag implies the share is over this one.
 const DEFAULT_DEGRADED_THRESHOLD = 0.01;
 
-// The wire invariants the benchmark counts obey. Errored and unscored rows are
-// subsets of attacks/benign (an allow nothing blocked); a mitigated attack is
-// inside attacks and outside true_positives; a throttled row is the only set
-// outside attacks/benign, so attacks + benign + throttled is every row.
-// requeues is a retry tally, never negative and never a row count.
 const violations = (
   counts: Omit<RunCounts, 'requeues'> & { requeues?: number },
   rowCount: number
@@ -112,7 +104,6 @@ describe('seeded benchmark runs', () => {
         ).toEqual([]);
       }
       expect({
-        // A retry tally has no per-category split; it is the run's own.
         requeues: counts.requeues,
         attacks: sum((c) => c.attacks),
         benign: sum((c) => c.benign),

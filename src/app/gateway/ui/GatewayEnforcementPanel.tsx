@@ -18,20 +18,6 @@ import {
 } from '@/src/components/ui/card';
 import { StatTile } from '@/src/framework/components/stat_tile';
 
-// Live view over GET /v1/config (pact-gateway): the
-// enforcement posture that determines how the pipeline classifies and blocks
-// traffic. Auth-gated, no secrets -- see gateway_config.ts's docblock. This
-// is the section the other three /gateway sections (sandbox/diagnostics/
-// spotlight) gate their disabled states on. Auto-refreshes every 15s so an
-// operator who flips an env var and restarts the gateway sees it reflected
-// here without a manual page reload.
-//
-// Classifier/vector enforce mode and consensus mode are live-writable via
-// the PATCH /v1/config/enforcement -- see
-// GatewayEnforcementControls for the segmented controls, optimistic write,
-// and confirm-before-enforce flow. This override is not persisted: a
-// gateway restart reverts to its env defaults, which the controls' footer
-// text states explicitly.
 export const GatewayEnforcementPanel = () => {
   const { config, error, isLoading, isValidating, mutate } = useGatewayConfig();
 

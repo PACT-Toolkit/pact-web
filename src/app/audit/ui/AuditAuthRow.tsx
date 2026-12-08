@@ -6,10 +6,6 @@ import {
 import { prettyPayload } from '@/src/app/audit/domain/audit_event_variant';
 import { AuditRowShell } from '@/src/app/audit/ui/AuditRowShell';
 
-// Row renderer for pact.auth -- sign-in, passkey, and MFA lifecycle
-// events. Badges surface the human event label plus the auth method and
-// email, since those are what an operator scans for first when chasing a
-// failed or suspicious login.
 export const AuditAuthRow = ({
   event,
   payload,

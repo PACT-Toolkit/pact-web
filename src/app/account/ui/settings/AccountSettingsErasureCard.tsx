@@ -40,9 +40,7 @@ export const AccountSettingsErasureCard = () => {
       await erase.trigger(undefined);
       try {
         await fetch('/api/auth/logout', { method: 'POST' });
-      } catch {
-        // no-op
-      }
+      } catch {}
       router.push('/login?erased=1');
       router.refresh();
     } catch {

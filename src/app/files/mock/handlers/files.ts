@@ -6,32 +6,16 @@ import { type FilesFileResponse } from '@/src/__codegen__/rest/files';
 import { isScanBlocked } from '@/src/app/files/domain/file_scan_status';
 import { MINT_FAILURE_FILE_ID } from '@/src/app/files/mock/data/files';
 
-// How long a "processing" row stays processing before the mock pipeline
-// (MIME/AV/thumbnail) settles it into a terminal state. Mirrors
-// pact-files' real async lifecycle closely enough for FilesWorkbench's
-// polling (POLL_INTERVAL_MS) to have something to observe.
 const PROCESSING_DURATION_MS = 3_000;
 
-// How long a "scanning" row stays scanning, measured from the first time the
-// mock serves it, before it settles to "allowed". The real scan takes minutes;
-// this is long enough to watch the row change without a reload.
 const SCANNING_DURATION_MS = 12_000;
 
-// Content types the real pipeline scans (text, markdown, CSV, TSV, JSON).
 const isScannableType = (contentType: string | undefined): boolean =>
   contentType !== undefined &&
   (contentType.startsWith('text/') || contentType === 'application/json');
 
-// First time each scanning row was served. A Map, not a field on the row: it
-// is mock-only bookkeeping that must not leak into the response.
 const scanningSince = new Map<string, number>();
 
-// Advances a row's lifecycle at read time (list/get) rather than via a real
-// timer - avoids leaking timers across Vitest runs (same reasoning as
-// benchmark.ts's advanceJob, which uses the same read-time-advance pattern for
-// job polling). "processing" becomes "ready" after PROCESSING_DURATION_MS,
-// entering the scan ("scanning" for scannable types, "skipped" otherwise);
-// "scanning" becomes "allowed" after SCANNING_DURATION_MS.
 const settle = (file: FilesFileResponse): FilesFileResponse => {
   if (file.status === 'processing') {
     const age = Date.now() - Date.parse(file.updatedAt ?? '');
@@ -115,13 +99,6 @@ export const handlers: RequestHandler[] = [
     );
   }),
 
-  // pact-web's presign step hands the browser a
-  // mock-object-storage.local URL to PUT the raw bytes to directly, bypassing
-  // the Next.js proxy entirely (same as a real S3 presigned URL would). That
-  // origin was never registered as an MSW handler, so the PUT fell through
-  // to the real network and hung/failed, leaving uploadFile() stuck before
-  // it ever reached the confirm step. This answers the PUT the same way a
-  // real presigned object-storage endpoint would: 200 with an ETag header.
   http.put(
     'https://mock-object-storage.local/upload/*',
     () =>
@@ -148,8 +125,6 @@ export const handlers: RequestHandler[] = [
   http.get('*/v1/files/:id', ({ params }) => {
     const { id } = params as { id: string };
 
-    // regression fixture: always fail the mint for this one file, even
-    // though it is otherwise "ready". See mock/data/files.ts's docblock.
     if (id === MINT_FAILURE_FILE_ID) {
       return HttpResponse.json(
         { error: 'simulated download-url mint failure' },
@@ -162,8 +137,6 @@ export const handlers: RequestHandler[] = [
       return HttpResponse.json({ error: 'file not found' }, { status: 404 });
     }
     const settled = settle(file);
-    // Like the real gateway: no download URL until the file is ready, and
-    // none for a file the scan blocked (deliberate, not an error).
     if (settled.status !== 'ready' || isScanBlocked(settled.scanStatus)) {
       return HttpResponse.json({ file: settled });
     }

@@ -2,12 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { parseDecisionPayload } from '@/src/lib/decisions/decision_payload';
 
-// Production-shaped sample of a pact.decisions event payload that the
-// audit feed receives via /v1/audit/events. Mirrors the JSON pact-gateway's
-// internal/kafka/producer.go emits when the redactor stage runs against
-// content containing PII. Used as the source of truth for the audit
-// row-expand contract - any change here must stay in lockstep with
-// pact-gateway's DecisionEvent JSON shape.
 const REDACTED_EMAIL_PAYLOAD = JSON.stringify({
   event_uuid: 'evt-abc',
   request_id: 'req-1',
@@ -36,8 +30,6 @@ describe('parseDecisionPayload - redactor.spans surface', () => {
   });
 
   it('tolerates older payloads with no spans field', () => {
-    // Older gateway builds emit
-    // redactor.verdict without spans. The audit UI must not crash on those.
     const dp = parseDecisionPayload(
       JSON.stringify({
         request_id: 'req-2',
@@ -73,9 +65,6 @@ describe('parseDecisionPayload - redactor.spans surface', () => {
 });
 
 describe('parseDecisionPayload - consensus surface', () => {
-  // Production-shaped sample: classifier score below PACT_CONSENSUS_THRESHOLD,
-  // gateway invoked pact-consensus as stage 2.5, quorum reached.
-  // Mirrors the JSONB observed during dev-stack verification.
   it('exposes consensus when quorum reached', () => {
     const dp = parseDecisionPayload(
       JSON.stringify({
@@ -127,7 +116,6 @@ describe('parseDecisionPayload - consensus surface', () => {
   });
 
   it('tolerates older payloads with no consensus field', () => {
-    // Classic two-stage decision: filter + classifier, no consensus.
     const dp = parseDecisionPayload(
       JSON.stringify({
         request_id: 'req-7',
@@ -141,8 +129,6 @@ describe('parseDecisionPayload - consensus surface', () => {
 });
 
 describe('parseDecisionPayload - consensus votes + classifier engine', () => {
-  // Production-shaped sample: gateway PR #96 additively started emitting
-  // per-model votes on consensus and a model/checkpoint tag on classifier.
   it('exposes votes and classifier engine when present', () => {
     const dp = parseDecisionPayload(
       JSON.stringify({
@@ -219,9 +205,6 @@ describe('parseDecisionPayload - consensus votes + classifier engine', () => {
 });
 
 describe('parseDecisionPayload - forensic-trace surface', () => {
-  // Production-shaped sample: a full pipeline decision enriched with the
-  // forensic-trace block the gateway stamps on every pact.decisions event.
-  // Mirrors pact-gateway DecisionEvent - field names are frozen there.
   it('exposes the full forensic block when present', () => {
     const dp = parseDecisionPayload(
       JSON.stringify({
@@ -243,8 +226,6 @@ describe('parseDecisionPayload - forensic-trace surface', () => {
   });
 
   it('exposes the partial block on a pre-pipeline rejection', () => {
-    // engine=gateway rejections carry ip/ua/conversation but never
-    // session_id/content (body unread, identity not established).
     const dp = parseDecisionPayload(
       JSON.stringify({
         request_id: 'req-9',

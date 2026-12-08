@@ -7,24 +7,15 @@ import { Label } from '@/src/components/ui/label';
 
 interface BenchmarkImportScoreThresholdProps {
   scoreColumn: string;
-  /** The committed threshold currently applied to the preview. */
   threshold: number;
-  /** True while the threshold is the server's suggestion, not a user choice. */
   autoDetected: boolean;
-  /** Sampled rows at or above / below the effective threshold. */
   blockRows: number;
   allowRows: number;
   sampledRows: number;
-  /** True while a preview refetch for the committed threshold is in flight. */
   busy: boolean;
   onCommit: (threshold: number) => void;
 }
 
-/**
- * Threshold control for datasets labelled by a numeric score column. Typing
- * edits a local draft; only blur or Enter commits, so one edit triggers one
- * preview refetch rather than one per keystroke.
- */
 export const BenchmarkImportScoreThreshold = ({
   scoreColumn,
   threshold,

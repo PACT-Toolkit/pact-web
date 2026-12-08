@@ -14,21 +14,6 @@ import {
   decodeFilesPayload,
 } from '@/src/app/audit/domain/audit_files_payload';
 
-// Drift guard for the hand-maintained *_EVENT_LABELS maps.
-// These maps have no compile-time link to the Go producers whose event
-// names they mirror -- a producer can add/rename/remove an event constant
-// and nothing here would notice until an operator saw a raw event id
-// fall back to itself in the UI. This is NOT codegen: it's a cheap
-// tripwire pinning each map to a canonical, hand-copied event-name list.
-//
-// When a producer's event set changes, update BOTH the canonical list
-// below AND the matching *_EVENT_LABELS map (and, ideally, the mock
-// seeder in mock/data/audit.ts) in the same change.
-//
-// Canonical source of truth for each list:
-//   AUTH:    pact-auth internal/kafka/producer.go     Evt* consts
-//   ACCOUNT: pact-account internal/kafka/producer.go  Evt* consts
-//   FILES:   pact-files internal/files/service.go     Event* consts
 const CANONICAL_AUTH_EVENTS = [
   'login_started',
   'login_succeeded',
@@ -77,10 +62,6 @@ describe('audit event-label drift guard', () => {
     );
   });
 
-  // Second half of the tripwire: the mock seeder (mock/data/audit.ts) must
-  // only ever emit event ids the label maps already recognise. This is
-  // what would actually catch a typo or a stale name in the seeder itself,
-  // independent of the canonical lists above.
   it('every seeded pact.auth event has a matching AUTH_EVENT_LABELS entry', () => {
     const unlabelled = db.auditAuthEvents
       .getAll()
@@ -117,9 +98,6 @@ describe('audit event-label drift guard', () => {
     expect(unlabelled).toEqual([]);
   });
 
-  // Coverage in the other direction -- the seeder should exercise every
-  // label at least once so /audit's dev:mock view is never missing a
-  // topic's badge variety.
   it('the mock seeder exercises every AUTH_EVENT_LABELS key at least once', () => {
     const seeded = new Set<string>(
       db.auditAuthEvents

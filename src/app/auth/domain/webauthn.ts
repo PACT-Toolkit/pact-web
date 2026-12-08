@@ -1,15 +1,3 @@
-// Browser-side WebAuthn helpers for the passkey login + enrollment flows.
-//
-// pact-auth speaks the WebAuthn JSON shape (PublicKeyCredentialCreationOptions
-// and AuthenticatorAttestationResponse / AuthenticatorAssertionResponse).
-// The wire format is JSON-with-base64url for binary fields, so we hop in/out
-// of ArrayBuffer here and keep the rest of the codebase in plain JSON.
-//
-// Why no `@simplewebauthn/browser`: we already proxy the server flow through
-// our Next route handlers, so a 1.5 KB helper avoids pulling another dep into
-// the auth bundle. If we grow more ceremonies (e.g. conditional UI hints,
-// large-blob ext) it's worth revisiting.
-
 import {
   ApiError,
   postJson,
@@ -29,9 +17,6 @@ export const isWebAuthnSupported = (): boolean => {
   );
 };
 
-// Conditional UI / autofill - lets the browser surface passkeys in the
-// email field's autofill list without the user clicking the passkey CTA.
-// Returns false if the platform doesn't advertise the capability.
 export const isConditionalMediationSupported = async (): Promise<boolean> => {
   if (!isWebAuthnSupported()) return false;
   const pkc = window.PublicKeyCredential as typeof PublicKeyCredential & {
@@ -45,12 +30,6 @@ export const isConditionalMediationSupported = async (): Promise<boolean> => {
   }
 };
 
-// pact-auth uses base64url (RFC 4648 §5) for every binary field on the wire,
-// matching the WebAuthn JSON serialization spec. URL-safe alphabet, no padding.
-//
-// We return ArrayBuffer (not Uint8Array) because the WebAuthn `BufferSource`
-// fields require an ArrayBuffer-backed view; modern lib.dom.d.ts narrows
-// Uint8Array's buffer to ArrayBufferLike which trips the structural checks.
 const base64UrlToBuffer = (s: string): ArrayBuffer => {
   const pad = s.length % 4 === 0 ? '' : '='.repeat(4 - (s.length % 4));
   const normalized = s.replace(/-/g, '+').replace(/_/g, '/') + pad;
@@ -177,9 +156,6 @@ export class PasskeyError extends Error {
 const mapDomError = (err: unknown): PasskeyError => {
   if (err instanceof PasskeyError) return err;
   if (err instanceof DOMException) {
-    // NotAllowedError covers both "user dismissed prompt" and "no matching
-    // credential" - the spec is intentionally vague to avoid leaking which
-    // accounts have passkeys, so we surface a single generic message.
     if (err.name === 'NotAllowedError') {
       return new PasskeyError(
         'cancelled',
@@ -203,12 +179,6 @@ const mapDomError = (err: unknown): PasskeyError => {
   );
 };
 
-// Run the full passkey login ceremony end-to-end. `email` is optional: when
-// omitted the browser uses discoverable credentials (resident keys), which
-// is the recommended UX for the "Sign in with a passkey" button.
-//
-// `signal` lets the caller abort an in-flight conditional-UI prompt when the
-// user switches to password login instead.
 export const signInWithPasskey = async ({
   email,
   signal,
@@ -277,23 +247,6 @@ export const signInWithPasskey = async ({
   }
 };
 
-// Run the MFA passkey step-up ceremony end-to-end: an
-// alternative to submitting a TOTP/recovery code from
-// AuthLoginMfaChallengeForm. The outstanding mfa_token never leaves the
-// server - both routes read it off the httpOnly pact_mfa_token cookie,
-// exactly like /api/auth/mfa/verify.
-//
-// Unlike signInWithPasskey/enrollPasskey above, the begin/finish calls here
-// go through postJson (shared with every other /api/auth/* mutation) rather
-// than a hand-rolled fetch: the finish route's failure carries a
-// MFA_STEP_UP_ERROR_CODES code (challenge_expired / no_challenge /
-// passkey_failed) that the caller needs to redirect on the same way
-// AuthLoginMfaChallengeForm's TOTP path does - a PasskeyError has no slot
-// for that, and adding one would mean every other PasskeyError call site
-// (cancel/unsupported/no_credentials) carries a code it never sets. Errors
-// thrown by postJson (ApiError) propagate to the caller as-is; anything
-// else (a network failure, or a WebAuthn DOMException) still goes through
-// mapDomError so callers only ever see PasskeyError or ApiError.
 export const completeMfaWithPasskey = async (): Promise<void> => {
   if (!isWebAuthnSupported()) {
     throw new PasskeyError(
@@ -341,8 +294,6 @@ export const completeMfaWithPasskey = async (): Promise<void> => {
   }
 };
 
-// Enroll a new passkey for the currently signed-in user. The session token
-// stays server-side - only the passkey label is sent from the browser.
 export const enrollPasskey = async ({
   label,
 }: {
@@ -410,20 +361,12 @@ export const enrollPasskey = async ({
   };
 };
 
-// In-process pubsub so React subscribers (`usePasskeyPromptHidden`)
-// re-read the localStorage-backed snapshot whenever the prompt state
-// changes. Without this, two components reading the same flags would
-// each keep stale `useState` copies and only resync on remount.
 const passkeyPromptListeners = new Set<() => void>();
 
 const emitPasskeyPromptChanged = (): void => {
   for (const cb of passkeyPromptListeners) cb();
 };
 
-// Subscribe to enrollment / dismissal changes for this tab. Returns
-// the unsubscribe function expected by `useSyncExternalStore`. Also
-// listens to cross-tab `storage` events so a dismiss in another tab
-// hides the prompt here too.
 export const subscribePasskeyPromptState = (cb: () => void): (() => void) => {
   passkeyPromptListeners.add(cb);
   if (typeof window !== 'undefined') {
@@ -438,17 +381,11 @@ export const subscribePasskeyPromptState = (cb: () => void): (() => void) => {
   };
 };
 
-// Local hint that the user has at least one passkey on this account. Persists
-// across reloads so the nudge banner doesn't reappear after enrollment, even
-// before the next session refresh syncs server state.
 export const markPasskeyEnrolledLocally = (): void => {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem('pact:has-passkey', '1');
-  } catch {
-    // Storage might be disabled (e.g. private mode); banner will simply
-    // re-appear next visit, which is acceptable.
-  }
+  } catch {}
   emitPasskeyPromptChanged();
 };
 
@@ -465,9 +402,7 @@ export const dismissPasskeyPrompt = (): void => {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(PASSKEY_PROMPT_DISMISSED_KEY, '1');
-  } catch {
-    // ignore
-  }
+  } catch {}
   emitPasskeyPromptChanged();
 };
 

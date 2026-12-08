@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 
 import { makeAxeBuilder } from '../../../../playwright/axe-fixture';
 
-// A pack pact-policy accepts (the NAT-7 acceptance rule).
 const VALID_PACK_YAML = [
   'rules:',
   '  - id: acc-lottery',
@@ -11,17 +10,6 @@ const VALID_PACK_YAML = [
   '    confidence: 0.99',
 ].join('\n');
 
-// Coverage: /policy as a full policy console.
-//
-// - PolicyRuleEditor already shipped rule authoring plus
-//   publish/revoke; this spec verifies it still works hosted alongside the
-//   new panels, it does not change PolicyRuleEditor itself.
-// - PolicyTokenIssuePanel (new) mints a capability token via
-//   POST /v1/policy/tokens.
-// - PolicyEventsFeed (renamed from PolicyWorkbench, now backed by the
-//   generated GET /v1/audit/policy-events client instead of a hand-rolled
-//   fetch) renders the caller's pact.policy decisions, auto-refreshing
-//   every 30s.
 test.describe('Policy console', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/policy');
@@ -36,7 +24,6 @@ test.describe('Policy console', () => {
     await expect(rows.first()).toBeVisible();
     await expect(rows.first()).toContainText(/ALLOWED|DENIED/);
 
-    // Seeded fixture (mock/handlers/policy.ts) has 4 allowed, 3 denied.
     await expect(page.getByText('Total events')).toBeVisible();
     const feed = page.getByTestId('policy-events-feed');
     await expect(feed).toContainText('7');

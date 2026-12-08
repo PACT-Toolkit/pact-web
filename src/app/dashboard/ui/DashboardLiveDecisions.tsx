@@ -25,9 +25,6 @@ import {
 type SourceTab = 'all' | TrafficBucket;
 type SeverityFilter = 'all' | DecisionSeverity;
 
-// Tab order is fixed: real traffic first, then the synthetic sources.
-// `benchmark` and `other` only render once they have events (see below), so
-// the strip stays two-tabs-plus-All in the common no-benchmark session.
 const SOURCE_TAB_ORDER: TrafficBucket[] = [
   'client',
   'test_lab',
@@ -74,7 +71,6 @@ export const DashboardLiveDecisions = ({
     return counts;
   }, [records]);
 
-  // The records in the selected source tab, before the severity filter.
   const tabRecords = useMemo(
     () =>
       sourceTab === 'all'
@@ -83,8 +79,6 @@ export const DashboardLiveDecisions = ({
     [records, sourceTab]
   );
 
-  // Severity counts are scoped to the selected tab, so the chips always
-  // describe the list under them rather than the whole window.
   const severityCounts = useMemo(() => {
     const counts = {
       all: tabRecords.length,
@@ -108,9 +102,6 @@ export const DashboardLiveDecisions = ({
 
   const sourceTabs = useMemo(() => {
     const buckets = SOURCE_TAB_ORDER.filter(
-      // Client app and Test Lab are the console's two first-class origins and
-      // always render (an empty Test Lab tab is a meaningful "no runs yet");
-      // benchmark/other appear only once they hold events.
       (bucket) =>
         bucket === 'client' || bucket === 'test_lab' || bucketCounts[bucket] > 0
     );
@@ -158,14 +149,6 @@ export const DashboardLiveDecisions = ({
           </label>
           <RefreshButton onRefresh={onRefresh} busy={isValidating} />
         </div>
-        {/* Styled as a segmented tab strip, but semantically a filter group
-            (aria-pressed buttons), not ARIA tabs -- there are no tab panels,
-            and role="tab" would promise arrow-key roving focus this filter
-            row doesn't (and shouldn't) implement. */}
-        {/* col-span-full: CardHeader is a [1fr_auto] grid (the Live/Refresh
-            action pins the second column), so without it this row and the
-            severity row below land in adjacent cells side by side and the
-            strip clips its overflowing tabs. */}
         <div
           className="col-span-full mt-1 flex w-fit max-w-full flex-wrap gap-0.5 rounded-lg bg-muted p-0.5"
           role="group"

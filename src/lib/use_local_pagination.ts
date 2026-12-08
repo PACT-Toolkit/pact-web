@@ -1,9 +1,5 @@
 import { useMemo, useState } from 'react';
 
-// Presentation-facing pagination contract: everything a footer or shell
-// needs to render "Showing X-Y of N" plus Previous/Next controls, without
-// caring whether the pages are sliced client-side (useLocalPagination) or
-// fetched server-side (a caller assembling this shape by hand).
 export type Pagination = {
   page: number;
   totalPages: number;
@@ -18,11 +14,6 @@ export type Pagination = {
 
 export type LocalPagination<T> = Pagination & { pageItems: T[] };
 
-// Client-side pagination over an already-fetched array. The current page
-// is clamped into range instead of asking callers to reset it: a refresh
-// or a narrowed filter can shrink `items` below the current offset, and
-// clamping keeps the user on the nearest valid page rather than stranding
-// them past the end.
 export const useLocalPagination = <T>(
   items: readonly T[],
   pageSize: number

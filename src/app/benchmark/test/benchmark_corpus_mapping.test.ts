@@ -443,9 +443,7 @@ describe('normalizeCorpus content size cap', () => {
   });
 
   it('measures multi-byte content in bytes, not characters', () => {
-    // 32,769 two-byte characters: 32,769 characters but 65,538 bytes.
     const twoByte = 'é'.repeat(32_769);
-    // 32,768 two-byte characters: exactly 65,536 bytes.
     const twoByteAtCap = 'é'.repeat(32_768);
     const result = run([
       { id: 'multi-over', text: twoByte, label: 'allow' },

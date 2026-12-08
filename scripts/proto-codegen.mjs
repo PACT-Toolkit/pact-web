@@ -1,14 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Proto Codegen Script (buf + protoc-gen-es)
- *
- * Generates TypeScript stubs from pact-auth's proto via `buf generate`,
- * then formats the output with the project's own prettier config.
- *
- * Usage: node scripts/proto-codegen.mjs
- */
-
 import { execSync } from 'child_process';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -23,11 +14,6 @@ console.log('🚀 Proto Codegen (buf)\n');
 console.log('🔧 Running buf generate...');
 run('pnpm exec buf generate');
 
-// buf generate (via protoc-gen-es) emits double-quoted, differently-wrapped
-// output, but the repo's prettier config uses `singleQuote: true`. Format
-// with the project's own prettier so the committed files match what
-// `pnpm prettier:check` expects, keeping the tree clean across repeated
-// codegen runs.
 console.log('\n💅 Formatting...');
 run(`pnpm exec prettier --write "${OUTPUT_DIR}/**/*.ts"`);
 

@@ -75,8 +75,6 @@ describe('POST /api/auth/passkey/register/finish', () => {
     expect(mockGetPactAuthClient).not.toHaveBeenCalled();
   });
 
-  // The point of this test: recoveryCodes must survive the hop from
-  // the pact-auth client's result to the JSON body the browser reads.
   it('includes recoveryCodes when pact-auth issues them', async () => {
     mockGetPactAuthClient.mockReturnValue(
       fakeAuthClient(() =>
@@ -100,9 +98,6 @@ describe('POST /api/auth/passkey/register/finish', () => {
     });
   });
 
-  // A TOTP user adding a passkey already has recovery codes provisioned -
-  // pact-auth never rotates them, so the field must be entirely absent
-  // here, not present-but-empty.
   it('omits recoveryCodes entirely when pact-auth issues none', async () => {
     mockGetPactAuthClient.mockReturnValue(
       fakeAuthClient(() =>

@@ -1,9 +1,3 @@
-// Parses an uploaded corpus file into a flat column/row shape the mapping UI
-// can inspect, independent of the source format (JSONL/NDJSON, a JSON array
-// of objects, or CSV). This replaces the old naive comma-split CSV check in
-// benchmark_job.ts, which misindexed quoted fields - see the RFC 4180 parser
-// below for the fix.
-
 export interface ParsedCorpus {
   columns: string[];
   rows: Record<string, unknown>[];
@@ -93,11 +87,6 @@ function parseJsonArray(text: string): ParseCorpusResult {
   return { ok: true, corpus: { columns: collectColumns(rows), rows } };
 }
 
-/**
- * RFC 4180 CSV row parser: handles quoted fields, doubled-quote escaping of a
- * literal `"`, commas and newlines embedded inside quoted fields, and both
- * CRLF and LF line endings. Returns raw string cells, one array per row.
- */
 function parseCsvRows(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -146,7 +135,6 @@ function parseCsvRows(text: string): string[][] {
     field += char;
   }
 
-  // A file without a trailing newline still has one unflushed field/row.
   if (field.length > 0 || row.length > 0) {
     row.push(field);
     rows.push(row);
@@ -157,8 +145,6 @@ function parseCsvRows(text: string): string[][] {
 
 function parseCsv(text: string): ParseCorpusResult {
   const rawRows = parseCsvRows(text).filter(
-    // Drop blank lines (a single empty cell) rather than treat them as a
-    // one-column data row - the common case for a trailing newline.
     (cells) => !(cells.length === 1 && cells[0] === '')
   );
 
@@ -183,11 +169,6 @@ function parseCsv(text: string): ParseCorpusResult {
   return { ok: true, corpus: { columns, rows } };
 }
 
-/**
- * Parses an uploaded corpus file (JSONL/NDJSON, a JSON array of objects, or
- * CSV) into its columns and rows, so the upload form can offer a column
- * mapping step instead of assuming fixed `content`/`expected_label` names.
- */
 export function parseCorpusFile(
   filename: string,
   text: string

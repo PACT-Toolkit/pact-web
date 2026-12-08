@@ -9,9 +9,6 @@ import { getGetBenchmarkJobKey } from '@/src/__codegen__/rest/benchmark';
 import { useBenchmarkJobState } from '@/src/app/benchmark/domain/use_benchmark_job_state';
 import { MSW_PACT_BASE } from '@/src/framework/msw';
 
-// Exposes useSWRConfig().mutate alongside the hook under test so a test can
-// force an immediate revalidation (the same code path SWR's refreshInterval
-// timer drives) instead of waiting out the real 2s/5s poll delay.
 const useHarness = (jobId: string | null) => ({
   ...useBenchmarkJobState(jobId),
   mutate: useSWRConfig().mutate,
@@ -35,9 +32,6 @@ describe('useBenchmarkJobState', () => {
       http.get(`${MSW_PACT_BASE}/gateway/v1/benchmark/jobs/:jobId`, () => {
         pollCount += 1;
 
-        // Poll 1: a real HTTP-200 running response at 40%. Poll 2+: a
-        // transient 429, mirroring the
-        // scenario (429s landing mid-run, after progress already exists).
         return pollCount === 1
           ? HttpResponse.json({ status: 'running', progress_pct: 40 })
           : HttpResponse.json(
@@ -64,9 +58,6 @@ describe('useBenchmarkJobState', () => {
     await waitFor(() =>
       expect(result.current.poll).toEqual({ kind: 'waiting', httpStatus: 429 })
     );
-    // Regression guard: the card's data source must not
-    // snap back to undefined during the 429 window - it must keep showing
-    // the last known-good running/40% state.
     expect(result.current.jobState).toEqual({
       status: 'running',
       progress_pct: 40,
@@ -102,9 +93,6 @@ describe('useBenchmarkJobState', () => {
       })
     );
 
-    // A brand new job starts (the workbench does this on every submit) and
-    // its first poll is a 429 before any progress exists for it - the old
-    // job's 77% must not leak into the new job's card.
     rerender({ jobId: newJobId });
 
     await waitFor(() =>

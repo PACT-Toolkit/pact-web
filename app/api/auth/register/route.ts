@@ -16,8 +16,6 @@ type RegisterBody = {
   email?: unknown;
   password?: unknown;
   returnTo?: unknown;
-  // The form field is `display_name` to match the proto wire name; we also
-  // accept `displayName` for code that comes through the JS client.
   display_name?: unknown;
   displayName?: unknown;
 };
@@ -30,19 +28,6 @@ const pickDisplayName = (body: RegisterBody): string => {
   return '';
 };
 
-// pact-auth's Register surfaces `AlreadyExists` when the email is on
-// file (whether the existing account has a password or only an OAuth
-// identity). We forward that as HTTP 409 with a stable
-// `code: 'email_already_registered'` so the form can render a
-// dedicated inline error with links to sign-in and forgot-password,
-// instead of the generic server-error path. The product team chose
-// this UX over the previous "always 200, silently email a reset link"
-// flow; see pact-auth's account package doc for the rationale.
-//
-// Other failure modes still pass through:
-//   InvalidArgument → 400 (bad email, weak password, return_to denial)
-//   ResourceExhausted → 429 (per-IP rate limit)
-//   anything else → 500 generic
 export const POST = async (req: NextRequest) => {
   const body = await readJsonBody<RegisterBody>(req);
   if (body === null) {
@@ -74,11 +59,6 @@ export const POST = async (req: NextRequest) => {
         isString(returnTo) && returnTo ? returnTo : defaultReturnTo(req),
     });
   } catch (err) {
-    // Register's AlreadyExists carries product-specific copy and a
-    // distinct code so the form can render the sign-in / forgot-password
-    // links inline instead of the generic error treatment. All other
-    // codes (validation, rate-limit, unknown) flow through the shared
-    // mapper for a consistent shape.
     if (err instanceof ConnectError && err.code === Code.AlreadyExists) {
       return NextResponse.json(
         {

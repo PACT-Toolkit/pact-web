@@ -85,7 +85,6 @@ describe('applyOptimisticEnforcementPatch', () => {
     }
 
     expect(result.data.classifierEnforceMode).toBe('enforce');
-    // Untouched fields survive the merge.
     expect(result.data.vectorEnforceMode).toBe('shadow');
     expect(result.data.consensusMode).toBe('inline');
   });

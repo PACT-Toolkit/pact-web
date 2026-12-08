@@ -24,9 +24,6 @@ import { type OAuthIdentitySummary } from './types';
 
 type Props = {
   identities: OAuthIdentitySummary[];
-  // Providers offered for new links. Already-linked identities render
-  // regardless, so an existing link stays visible and removable even when
-  // the deployment stops offering that provider.
   enabledProviders: OAuthProvider[];
   onChanged: () => void;
 };
@@ -69,7 +66,6 @@ export const AuthSettingsConnectedAccountsCard = ({
     try {
       await unlinkMutation.trigger({ provider });
     } catch {
-      // no-op
     } finally {
       setBusyProvider(null);
     }

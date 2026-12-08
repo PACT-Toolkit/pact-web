@@ -7,12 +7,6 @@ export class MockRepository<T> {
 
   constructor(private instantiator: MockRepositoryInstantiator<T>) {}
 
-  // The instantiator is the sole authority for what fields belong to T --
-  // whatever it returns from `overrides` is what gets stored. Unknown keys
-  // in `overrides` that the instantiator doesn't map onto T are dropped,
-  // not grafted onto the stored item: a store whose rows silently grow
-  // fields outside T defeats the type contract Partial<T> is meant to
-  // enforce.
   create = (overrides: Partial<T>): T => {
     const item = this.instantiator(overrides);
 

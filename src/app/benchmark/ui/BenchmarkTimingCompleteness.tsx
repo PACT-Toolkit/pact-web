@@ -16,19 +16,11 @@ interface BenchmarkTimingCompletenessProps {
   run: BenchmarkRun | undefined;
 }
 
-/**
- * Per-layer count of answered rows whose layer object carried no
- * `duration_ms`, plus the count of rows with no stages list. Rendered under
- * the stage latency chart for the same run. Zero missing reads as a pass; any
- * missing count takes the warning colour. A run stored before the summary
- * existed shows "not recorded" rather than zeros.
- */
 export const BenchmarkTimingCompleteness = ({
   run,
 }: BenchmarkTimingCompletenessProps) => {
   const view = useMemo(() => timingCompletenessView(run), [run]);
 
-  // The stage latency chart above already says "Loading" / "No runs".
   if (!run) return null;
 
   return (

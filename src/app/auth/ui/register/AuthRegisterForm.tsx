@@ -122,7 +122,6 @@ export const AuthRegisterForm = () => {
     try {
       await resendMutation.trigger({ email: registeredEmail });
     } catch {
-      // handled in onError
       return;
     }
     startCooldown();
@@ -147,7 +146,6 @@ export const AuthRegisterForm = () => {
         display_name: data.displayName,
       });
     } catch {
-      // handled in onError
       return;
     }
     setRegisteredEmail(data.email);

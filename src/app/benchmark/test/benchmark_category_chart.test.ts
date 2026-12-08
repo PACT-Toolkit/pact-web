@@ -21,7 +21,6 @@ function makeRun(overrides: Partial<BenchmarkRun>): BenchmarkRun {
   };
 }
 
-/** A category row with every counter zero; tests override only what they exercise. */
 const category = (
   overrides: Partial<CategoryBreakdown>
 ): CategoryBreakdown => ({
@@ -176,8 +175,6 @@ describe('categoryChartData', () => {
   it('coalesces a category missing throttled entirely (older run) to zero', () => {
     const legacyCategory = {
       ...category({}),
-      // Simulates a category persisted before the field existed, despite the
-      // generated type marking it required.
       throttled: undefined,
     } as unknown as CategoryBreakdown;
 

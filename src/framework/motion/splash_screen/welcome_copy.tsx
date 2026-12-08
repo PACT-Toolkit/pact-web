@@ -17,32 +17,6 @@ type WelcomeCopyProps = {
   prefersReducedMotion: boolean;
 };
 
-// Welcome copy - at `md+` anchored to the screen's left edge and vertically
-// centered to the row that also holds the (centered) count and the
-// (right-anchored) Continue button. Below `md` the row is a column and
-// the welcome flows as a normal flex item, picking up the row's
-// `items-center` to sit horizontally centered above the (also-centered)
-// Continue button. The wrapper is `relative` (overridden to
-// `md:absolute` on desktop) so the corner brackets inside have a
-// containing block to anchor to - without it they'd climb the DOM until
-// they hit the row container and sit at the viewport's edges.
-//
-// Either way, two lines slide in from offstage left with a small
-// stagger; the splash root's own `overflow-hidden` clips the offstage
-// start so the row itself doesn't need to clip (which would crop the
-// heading's descenders).
-//
-// `x: '-100%'` translates each line by its own full width to the left, so
-// initially only the far-right edge (the END of the sentence) is poking
-// into the viewport from offstage. As `x` animates to 0, the line slides
-// rightward into rest, revealing earlier and earlier characters until the
-// BEGINNING is finally in place.
-//
-// No `delay` on the slide transitions: the wrapper only mounts AFTER
-// `numberGone` flips (i.e. after the number's slide-down has fully
-// completed + a small buffer), so the slide should begin the instant the
-// lines appear rather than sitting at `initial` for a delay window. The
-// second line gets a tiny 0.1 s offset for cascade feel.
 export const WelcomeCopy = ({ prefersReducedMotion }: WelcomeCopyProps) => (
   <motion.div
     key="welcome"

@@ -23,9 +23,6 @@ import {
 } from '@/src/components/ui/card';
 import { Input } from '@/src/components/ui/input';
 
-// uploadFailureMessage maps a protocol-level upload failure onto the
-// user-facing copy shown under the file picker -- upload_file.ts holds the
-// protocol (which step failed, with what status), this maps it to words.
 const uploadFailureMessage = (failure: UploadFileFailure): string => {
   if (failure.step === 'presign') {
     return failure.status === 401
@@ -73,10 +70,6 @@ export const FilesWorkbench = () => {
   );
   const serverTotal = data?.status === 200 ? (data.data.total ?? 0) : 0;
 
-  // Passed to each FilesRow so it can trigger a list refresh after a delete
-  // or after discovering (via a 404 on its own download-URL mint) that its
-  // file no longer exists server-side. See FilesRow.tsx for why this
-  // replaces the old useEffect-driven retry loop.
   const refreshList = useCallback(() => {
     void mutate();
   }, [mutate]);

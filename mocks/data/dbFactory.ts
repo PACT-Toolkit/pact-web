@@ -114,30 +114,13 @@ createAccountMockData(db);
 createAdaptiveCampaignMockData(db);
 createAuditMockData(db);
 createAuthMockData(db);
-// No ordering dependency on the decisions-producing seeders below --
-// annotations are independent rows keyed on requestId,
-// looked up by whatever the caller passes, not tied to a decision row
-// existing in db.decisions.
 createDecisionAnnotationsMockData(db);
 createFilterMockData(db);
-// Must run after createFilterMockData -- both seeders append rows to the
-// shared db.decisions repository (see consensus.ts's header comment).
-// Order doesn't affect correctness (the audit/filter handlers sort
-// newest-first before slicing) but keeps the two decisions-producing
-// seeders visually adjacent here.
 createConsensusMockData(db);
-// Third seeder appending to the shared db.decisions repository;
-// see redactor.ts's header comment for its distinct offset scheme.
 createRedactorMockData(db);
-// Fourth seeder appending to the shared db.decisions repository;
-// see classifier.ts's header comment for its distinct offset scheme.
 createClassifierMockData(db);
-// Must run after every decisions seeder above: stamps the gateway-added
-// stages / durations / controls / rule pack onto each seeded payload.
 createDecisionEnrichmentMockData(db);
 createFilesMockData(db);
-// No ordering dependency -- gatewayConfig is its own singleton entity, not
-// part of the shared db.decisions repository the seeders above append to.
 createGatewayConfigMockData(db);
 createPolicyEventsMockData(db);
 createPolicyRulesMockData(db);

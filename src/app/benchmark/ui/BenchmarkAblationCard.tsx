@@ -28,23 +28,14 @@ interface BenchmarkAblationCardProps {
   runId: string;
 }
 
-// A focusable trigger, so the explanation is reachable by keyboard as well
-// as by hover.
 const HINT_TRIGGER_CLASS =
   'cursor-help rounded-sm underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
-/**
- * The derived defense configurations of an ablation run, above the per-row
- * verdicts. Shows nothing for a run that was not started with ablation or
- * does not exist: the rows view already reports an unknown run.
- */
 export const BenchmarkAblationCard = ({
   runId,
 }: BenchmarkAblationCardProps) => {
   const state = useBenchmarkRunAblation(runId);
 
-  // Loading renders nothing, like hidden: most runs are not ablation runs,
-  // so a placeholder line would shift the layout on nearly every run page.
   if (state.kind === 'hidden' || state.kind === 'loading') return null;
 
   return (

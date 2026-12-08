@@ -5,9 +5,6 @@ type JudgeCounts = Pick<
   'backend_count' | 'configured_count' | 'full_quorum'
 >;
 
-// "N of M judges" when the event reports how many judges were configured,
-// the plain responder count otherwise (events produced before configured_count
-// existed): no M is ever invented. Undefined when no judge answered.
 export const judgeCountLabel = ({
   backend_count: answered,
   configured_count: configured,
@@ -22,12 +19,9 @@ export const judgeCountLabel = ({
     : undefined;
 };
 
-// Strict on false: an absent flag (older events) is unknown, not partial.
 export const isPartialQuorum = (consensus: JudgeCounts): boolean =>
   consensus.full_quorum === false;
 
-// Judge count plus, when some configured judge did not answer, a warning
-// marker. Shared by every view that shows a consensus verdict.
 export const ConsensusJudgeQuorum = ({
   consensus,
 }: {

@@ -28,10 +28,6 @@ export const DashboardPipelineWidget = ({
   hrefLabel: string;
   isLoading?: boolean;
   error?: boolean;
-  // True when the stats aggregate came back 403 -- a stable, expected
-  // outcome for non-operator users, not a transient failure. Takes
-  // priority over `error` so a caller lacking the permission never sees
-  // the generic "try refreshing" copy.
   forbidden?: boolean;
   isEmpty?: boolean;
   emptyText?: string;

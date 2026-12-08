@@ -49,10 +49,6 @@ describe('useFilterDecisionStats - audit:stats 403 gate', () => {
     await waitFor(() => expect(result.current.forbidden).toBe(true));
     expect(requestCount).toBe(1);
 
-    // The 30s refreshInterval is disabled entirely once forbidden (returns
-    // 0, not just "count down and check again") -- a short real wait is
-    // enough to prove no re-poll was scheduled; nothing hinges on timing
-    // out to 30s.
     await new Promise((resolve) => setTimeout(resolve, 150));
     expect(requestCount).toBe(1);
   });

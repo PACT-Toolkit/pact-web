@@ -25,9 +25,6 @@ import { Input } from '@/src/components/ui/input';
 import { Label } from '@/src/components/ui/label';
 import { formatTimestamp } from '@/src/lib/format_timestamp';
 
-// RuleAction names the write the user triggered. The in-flight button label is
-// derived from this, not from the optimistically-updated rule status, so a
-// publish never briefly reads "Revoking…" after the badge flips.
 type RuleAction = 'publish' | 'revoke';
 
 const STATUS_CLASS: Record<RuleStatus, string> = {
@@ -38,8 +35,6 @@ const STATUS_CLASS: Record<RuleStatus, string> = {
   unspecified: 'bg-muted text-muted-foreground',
 };
 
-// messageForRuleError maps a failed action onto an actionable, no-em-dash
-// message. 400 means the rule's status changed under us; 404 means it is gone.
 const messageForRuleError = (error: unknown, action: RuleAction): string => {
   const verb = action === 'publish' ? 'published' : 'revoked';
 
@@ -72,8 +67,6 @@ const PolicyRuleRow = ({
   onPublish,
   onRevoke,
 }: PolicyRuleRowProps) => {
-  // Local visual state: revoke removes live protection and is effectively
-  // irreversible, so it takes a second deliberate click to confirm.
   const [confirmingRevoke, setConfirmingRevoke] = useState(false);
 
   const errorId = `rule-error-${rule.id}`;
@@ -194,12 +187,9 @@ export const PolicyRuleEditor = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // Maps a rule id to the in-flight action ('publish' | 'revoke'), so the row
-  // can label the spinner by the action rather than the optimistic status.
   const [pendingActions, setPendingActions] = useState<
     Record<string, RuleAction>
   >({});
-  // Per-rule error messages keyed by rule id.
   const [ruleActionErrors, setRuleActionErrors] = useState<
     Record<string, string>
   >({});
@@ -223,8 +213,6 @@ export const PolicyRuleEditor = () => {
       setPackYaml('');
       setScopes('');
     } catch (err) {
-      // A RuleCreateError means the gateway answered, so its reason is shown;
-      // anything else is a transport failure that never reached the gateway.
       setSubmitError(
         err instanceof RuleCreateError
           ? `Rule not created: ${err.message}`

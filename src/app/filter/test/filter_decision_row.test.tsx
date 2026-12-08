@@ -5,8 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { type AuditAuditEventResponse } from '@/src/__codegen__/rest/audit';
 import { FilterDecisionRow } from '@/src/app/filter/ui/FilterDecisionRow';
 
-// A blocked decision -- FilterDecisionRow only renders the flag control
-// (and any flag-failure banner) for blocked decisions.
 const blockedEvent: AuditAuditEventResponse = {
   id: 'evt-1',
   requestId: 'req-1',
@@ -19,12 +17,6 @@ const blockedEvent: AuditAuditEventResponse = {
 
 describe('FilterDecisionRow flag-failure banner', () => {
   it('renders "Flag failed." for a failed flag attempt even when isFlagged is true', () => {
-    // Reproduces a review finding: a flag click whose annotation
-    // write succeeded but whose classifier label write failed leaves
-    // isFlagged=true post-rollback/revalidate, while the operator's
-    // attempted action was still "flag". The banner must reflect the
-    // attempted action (flagFailure prop), not the resulting isFlagged
-    // state.
     render(
       (
         <FilterDecisionRow

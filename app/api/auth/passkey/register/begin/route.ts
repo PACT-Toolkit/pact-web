@@ -16,12 +16,6 @@ export const runtime = 'nodejs';
 
 type Body = { label?: unknown };
 
-// POST /api/auth/passkey/register/begin
-// Body: { label: string }
-// Returns: { ceremonyId, options }
-//
-// Reads the session token from the httpOnly pact_session cookie - never trust
-// a session token in the request body for an enrollment endpoint.
 export const POST = async (req: NextRequest) => {
   const sessionToken = await getSessionToken();
   if (!sessionToken) {
@@ -34,9 +28,6 @@ export const POST = async (req: NextRequest) => {
   }
 
   const rawLabel = isString(body.label) ? body.label.trim() : '';
-  // Default to a generic label so users who skip the input still get a sane
-  // entry in their authenticator list. The settings page lets them rename
-  // later (TODO: once a passkey rename RPC lands).
   const label = rawLabel.length > 0 ? rawLabel.slice(0, 64) : 'Passkey';
 
   let resp: Awaited<

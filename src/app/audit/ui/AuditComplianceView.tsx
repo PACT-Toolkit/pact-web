@@ -32,8 +32,6 @@ export const AuditComplianceView = () => {
     [sinceUnix, untilUnix]
   );
 
-  // Aggregates are fetched once per range change: no polling, no refetch on
-  // focus, so the totals do not shift under an operator reading them.
   const { data, error, isLoading } = useGetAuditControlStats(params, {
     swr: {
       enabled: windowComplete,

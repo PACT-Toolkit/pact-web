@@ -11,8 +11,6 @@ vi.mock('@/src/framework/auth/pact_auth/client', () => ({
   getPactAuthClient: vi.fn(),
 }));
 
-// The route only ever calls `.login(...)` on the client, so the fake only
-// needs to implement that one method.
 type LoginResult = Awaited<
   ReturnType<ReturnType<typeof getPactAuthClient>['login']>
 >;

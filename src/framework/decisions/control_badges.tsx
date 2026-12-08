@@ -1,9 +1,6 @@
 import { type ControlRef } from '@/src/__codegen__/schema/pact-decisions';
 import { controlLabel } from '@/src/framework/decisions/control_frameworks';
 
-// One small badge per control. Callers pass an already de-duplicated list
-// (collectDecisionControls); renders nothing when empty so older events
-// without the mapping show no placeholder.
 export const DecisionControlBadges = ({
   controls,
   'data-testid': testId,

@@ -9,14 +9,6 @@ interface BenchmarkJobDoneSummaryProps {
   result: JobResult;
 }
 
-/**
- * The one summary of a finished benchmark job: the headline rates and
- * latencies, the confusion matrix behind them, and the link to the run's
- * persisted rows. The confusion tiles and the rows link each render nothing
- * when the job lacks the data (a job persisted before the counts breakdown,
- * or one whose run was never stored), so the summary degrades to whatever the
- * job actually measured.
- */
 export const BenchmarkJobDoneSummary = ({
   result,
 }: BenchmarkJobDoneSummaryProps) => (

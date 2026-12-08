@@ -57,13 +57,9 @@ describe('BenchmarkResultsTable unscored rows', () => {
     await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(3));
     const [, scored, unscored] = screen.getAllByRole('row');
 
-    // The scored row still shows its verdict and a correctness mark.
-    // Expected label and decision are both "block".
     expect(within(scored).getAllByText('block')).toHaveLength(2);
     expect(within(scored).getByLabelText('Correct')).toBeInTheDocument();
 
-    // The unscored row shows the marker only: no "allow" verdict, and no
-    // correct/incorrect judgement of a decision that was never a verdict.
     expect(within(unscored).getByText('unscored')).toBeVisible();
     expect(within(unscored).queryByText('allow')).not.toBeInTheDocument();
     expect(

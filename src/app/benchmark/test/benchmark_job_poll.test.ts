@@ -6,9 +6,6 @@ import {
   nextRateLimitRetryCount,
 } from '@/src/app/benchmark/domain/benchmark_job_poll';
 
-// Minimal fixtures matching the resolved shape customFetch always returns:
-// `{ data, status, headers }`, never a thrown error - see
-// src/__codegen__/rest/custom_fetch.ts.
 const runningResponse = (overrides: { status?: string } = {}) => ({
   status: 200 as const,
   data: {

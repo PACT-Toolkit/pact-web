@@ -8,12 +8,6 @@ import { SWRTestProvider } from '@/mocks/swr_test_provider';
 import { BenchmarkWorkbench } from '@/src/app/benchmark/ui/BenchmarkWorkbench';
 import { MSW_PACT_BASE } from '@/src/framework/msw';
 
-// The workbench used to hold one shared `isSubmitting` boolean for
-// both the upload form and the hub-import card, so submitting either one
-// flipped the other's button to its own "pending" copy even though nothing
-// was submitted there. These tests pin each button's label to the form it
-// actually belongs to while a sibling submission is in flight.
-
 const renderWorkbench = () =>
   render(
     (
@@ -50,11 +44,6 @@ const uploadCorpusFile = async () => {
   );
 };
 
-// The run history, trend and comparison cards are not under test here. With
-// the seeded run history their first render blocks the event loop for about
-// 1.5 s in jsdom (2.9 s per test, 0.9 s without it), so the test passed only
-// while the machine was idle and timed out when it was loaded. An empty
-// history keeps the render small and the test deterministic.
 beforeEach(() => {
   server.use(
     http.get(`${MSW_PACT_BASE}/gateway/v1/benchmark/runs`, () =>
@@ -70,9 +59,6 @@ describe('BenchmarkWorkbench submitting state', () => {
 
     fireEvent.click(screen.getByTestId('benchmark-import-run'));
 
-    // Mid-flight: only the import card reports pending copy, and the upload
-    // button - locked out of a concurrent submission - still reads its
-    // normal label rather than borrowing the import card's "Queuing...".
     expect(screen.getByTestId('benchmark-import-run')).toHaveTextContent(
       'Queuing…'
     );
@@ -98,9 +84,6 @@ describe('BenchmarkWorkbench submitting state', () => {
 
     fireEvent.click(screen.getByTestId('benchmark-upload-submit'));
 
-    // Mid-flight: only the upload button reports pending copy, and the
-    // import card's Run button - locked out of a concurrent submission -
-    // still reads "Run import" rather than borrowing "Submitting...".
     expect(screen.getByTestId('benchmark-upload-submit')).toHaveTextContent(
       'Submitting…'
     );
@@ -120,9 +103,6 @@ describe('BenchmarkWorkbench submitting state', () => {
   });
 });
 
-// The browser must not choose where the gateway sends authenticated
-// benchmark traffic: the gateway uses its own configured address, so neither
-// submission carries a `gateway_url` key.
 describe('BenchmarkWorkbench request bodies', () => {
   const captureJsonBodies = (path: string): Record<string, unknown>[] => {
     const bodies: Record<string, unknown>[] = [];

@@ -15,9 +15,6 @@ export const runtime = 'nodejs';
 
 type Body = { factorId?: unknown };
 
-// POST /api/auth/mfa/revoke
-// Body: { factorId }
-// Calls pact-auth.RevokeMfaFactor with the cookie-bound session token.
 export const POST = async (req: NextRequest) => {
   const sessionToken = await getSessionToken();
   if (!sessionToken) {

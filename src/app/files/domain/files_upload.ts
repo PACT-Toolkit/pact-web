@@ -3,17 +3,11 @@ import { DEFAULT_FILE_STATUS } from '@/src/app/files/domain/file_status';
 
 export const POLL_INTERVAL_MS = 1500;
 
-// A content scan can take minutes (the gateway admits one piece at a time),
-// so a file that is only waiting on its scan is refreshed far less often than
-// one that is still processing.
 export const SCAN_POLL_INTERVAL_MS = 10_000;
 
 export const isTerminal = (status: string) =>
   status === 'ready' || status === 'rejected' || status === 'deleted';
 
-// How long to wait before refreshing the list again: 0 stops polling. Any
-// non-terminal file keeps the short interval; otherwise a scan still in
-// flight keeps the long one.
 export const listRefreshInterval = (
   files: readonly { status?: string; scanStatus?: string }[]
 ): number => {

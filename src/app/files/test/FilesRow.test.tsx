@@ -54,7 +54,6 @@ describe('FilesRow download', () => {
     expect(
       screen.queryByRole('button', { name: /Retry download link/ })
     ).toBeNull();
-    // Give an erroneous mint time to fire before asserting it never did.
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(mint).not.toHaveBeenCalled();
   });

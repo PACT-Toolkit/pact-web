@@ -16,10 +16,6 @@ const renderCard = () =>
     ) as ReactNode
   );
 
-// The first test renders nine composition rows and queries them by role,
-// which costs one to three seconds cold on an idle machine, so the 5 s
-// default fails on a CPU-starved one. The timeout is scoped to this card;
-// the global default stays at 5 s.
 describe('BenchmarkCorpusLibraryCard', { timeout: 20_000 }, () => {
   it('renders the datasets as composition rows in the server-given order with formatted totals', async () => {
     renderCard();
@@ -43,8 +39,6 @@ describe('BenchmarkCorpusLibraryCard', { timeout: 20_000 }, () => {
       'cgoosen/prompt_injection_password_or_secret',
     ]);
 
-    // First row's total rows and block/allow split are formatted with
-    // thousands separators, and its bar is entirely block share (0 allow).
     expect(within(rows[0]).getByText('377,850')).toBeInTheDocument();
     expect(
       within(rows[0]).getByText('377,850 block / 0 allow')
@@ -104,7 +98,6 @@ describe('BenchmarkCorpusLibraryCard', { timeout: 20_000 }, () => {
     expect(screen.getByText('Evaluation')).toBeInTheDocument();
     expect(screen.getByText('Unknown')).toBeInTheDocument();
 
-    // Exactly one evaluation-role dataset in this fixture.
     expect(screen.getByText('1 evaluation-only')).toBeInTheDocument();
   });
 

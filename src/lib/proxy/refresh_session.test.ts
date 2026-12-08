@@ -2,11 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { redeemRefreshToken } from './refresh_session';
 
-// redeemRefreshToken is the Edge-safe replacement for calling
-// client.ts's refreshSession from proxy.ts (client.ts imports next/headers,
-// which middleware can't use). These tests exercise it directly against a
-// stubbed fetch - same pattern proxy_to_gateway.test.ts already uses for the
-// sibling rotation logic.
 describe('redeemRefreshToken', () => {
   const fetchMock = vi.fn<typeof fetch>();
 
@@ -98,11 +93,6 @@ describe('redeemRefreshToken', () => {
     expect(await redeemRefreshToken('tok')).toBeNull();
   });
 
-  // Concurrent-refresh hazard (see this module's docblock): several
-  // navigations/prefetches racing on the same missing-session-cookie state
-  // share one refresh token. Presenting it twice would trip pact-auth's
-  // reuse detection and revoke the whole session, so concurrent callers
-  // must collapse into a single upstream call.
   it('single-flights concurrent redemption of the same refresh token', async () => {
     let resolveFetch!: (res: Response) => void;
     fetchMock.mockReturnValue(

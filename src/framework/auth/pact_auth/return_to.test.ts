@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { defaultReturnTo, rebaseReturnTo, requestOrigin } from './return_to';
 
-// We don't need a real NextRequest - only the bits the helper touches.
 type FakeReq = {
   headers: Headers;
   nextUrl: URL;
@@ -70,8 +69,6 @@ describe('defaultReturnTo', () => {
 });
 
 describe('rebaseReturnTo', () => {
-  // The vitest env always sets NODE_ENV=test; the rebase logic is gated
-  // on 'development', so we flip it on/off explicitly per test below.
   const withEnv = <T>(
     env: Record<string, string | undefined>,
     fn: () => T
@@ -93,8 +90,6 @@ describe('rebaseReturnTo', () => {
   };
 
   it('rebases an absolute return_to onto the inbound origin (cross-device flow, dev)', () => {
-    // Register-on-laptop stored localhost; verify-on-phone hits LAN. The
-    // user must land on the LAN URL the phone can reach.
     withEnv({ NODE_ENV: 'development' }, () => {
       const req = makeReq(
         'http://localhost:3000/api/auth/verify-email?token=x',
@@ -147,9 +142,6 @@ describe('rebaseReturnTo', () => {
   });
 
   it('IS A NO-OP IN PRODUCTION - refuses to honor attacker-controlled Host', () => {
-    // Hostile upstream sends `Host: evil.example`. In prod we MUST land
-    // on the URL pact-auth canonicalized through the allowlist, NOT the
-    // attacker's host.
     withEnv(
       { NODE_ENV: 'production', PACT_AUTH_REBASE_RETURN_TO: undefined },
       () => {

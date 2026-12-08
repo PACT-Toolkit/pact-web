@@ -25,31 +25,8 @@ import { describeInputTooLarge } from '@/src/framework/decisions/input_too_large
 import { InputTooLargeNotice } from '@/src/framework/decisions/input_too_large_notice';
 import { formatPercent } from '@/src/framework/format/format_percent';
 
-// Ad-hoc classifier test-and-label panel: paste text, run
-// it through the real pipeline via /v1/check with kind "input" (prompt
-// injection/jailbreak is a property of what the caller sends the model, the
-// direction the classifier stage is most commonly exercised against --
-// mirrors RedactorTestPanel's "output" choice for the redactor stage), and
-// render the classifier verdict the gateway reported.
-//
-// Part 1 (PR #118) shipped the live /classifier verdict console but
-// deliberately left the FP/FN label action out: pact.decisions events only
-// ever carry content.sha256/bytes, never raw text, while gateway's
-// POST /v1/classifier/label hard-requires non-empty content at runtime.
-// This panel is the follow-up entry point -- content is in-hand here
-// because the operator just typed it, so the label action becomes
-// possible. Labeling historical/passive console rows remains out of scope
-// by design.
-//
-// Uses the generated useCheckContent SWR-mutation hook for the check
-// (same contract RedactorTestPanel/Test Lab/DashboardQuickProbe already
-// share) and the generated useLabelVerdict SWR-mutation hook for the label
-// action (src/__codegen__/rest/classifier, regenerated from pact-gateway's
-// api/swagger/classifier.yaml for this PR).
 export const ClassifierTestPanel = () => {
   const [content, setContent] = useState('');
-  // Snapshot of the text that produced the last response, so an over-ceiling
-  // answer reports the size of what was run, not of what is typed since.
   const [submittedContent, setSubmittedContent] = useState('');
   const { trigger: runCheck, data, error, isMutating } = useCheckContent();
   const { trigger: submitLabel, isMutating: isLabeling } = useLabelVerdict();
@@ -58,9 +35,6 @@ export const ClassifierTestPanel = () => {
   const [labelErrorMessage, setLabelErrorMessage] = useState<string | null>(
     null
   );
-  // '' means "no label chosen yet" -- only meaningful for the false-negative
-  // action, where the operator must pick what the classifier should have
-  // caught instead of the request silently going out unlabeled.
   const [correctionLabel, setCorrectionLabel] = useState<CorrectionLabel | ''>(
     ''
   );

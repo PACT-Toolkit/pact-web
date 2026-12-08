@@ -3,15 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { proxyToGateway } from './proxy_to_gateway';
 
-// proxyToGateway had no dedicated test file - every route
-// that uses it (app/api/pact/[...path]/route.ts and friends) mocks it
-// at the module boundary instead. These tests cover the shared core
-// directly against a stubbed fetch.
-//
-// The upstreamPath examples below (e.g. '/v1/account/profile') are
-// pact-gateway's own wire paths, unrelated to pact-web's now-removed
-// app/v1/{account,audit,files} mirror routes - proxyToGateway
-// just forwards whatever upstreamPath its caller passes.
 const makeRequest = (headers: Record<string, string> = {}) =>
   new NextRequest('http://localhost:3000/v1/account/profile', {
     method: 'GET',
@@ -33,9 +24,6 @@ describe('proxyToGateway', () => {
     vi.unstubAllEnvs();
   });
 
-  // pact-gateway keys its per-IP rate buckets on the right-most
-  // X-Forwarded-For hop, so this proxy must append its own determination
-  // of the end-user's client IP as that one hop.
   it('appends the right-most inbound X-Forwarded-For hop to the outbound header', async () => {
     await proxyToGateway(
       makeRequest({ 'x-forwarded-for': '203.0.113.5, 70.41.3.18' }),
@@ -68,10 +56,6 @@ describe('proxyToGateway', () => {
     expect(new Headers(init?.headers).has('x-forwarded-for')).toBe(false);
   });
 
-  // pact_refresh_token is now a real httpOnly cookie the auth
-  // routes set alongside pact_session, and this proxy attaches it as
-  // X-Pact-Refresh-Token on every call (no more per-route opt-in) so
-  // pact-gateway's authMiddleware can silently renew a near-expiry session.
   it('attaches Authorization and X-Pact-Refresh-Token from the session and refresh cookies', async () => {
     await proxyToGateway(
       makeRequest({
@@ -119,12 +103,6 @@ describe('proxyToGateway', () => {
     expect(res.cookies.get('pact_refresh_token')?.value).toBe('ref-2');
   });
 
-  // The CONCURRENT-REFRESH HAZARD documented on pact-gateway's
-  // authMiddleware: refresh tokens are single-use, so presenting the same
-  // one twice trips reuse-detection and revokes the whole token family.
-  // Two requests racing in on the same pre-rotation session cookie must
-  // not both attempt a refresh - only the first (the "leader") does, and
-  // the second (the "follower") adopts the leader's rotated pair.
   it('single-flights the refresh across concurrent requests sharing the same session cookie', async () => {
     let resolveUpstream: (value: Response) => void = () => {};
     const upstreamPromise = new Promise<Response>((resolve) => {
@@ -142,9 +120,6 @@ describe('proxyToGateway', () => {
       upstreamPath: '/v1/files',
     });
 
-    // Both requests have already reached their fetch call synchronously
-    // (each suspends at `await fetch(...)`) - only the leader (the first
-    // to register) should carry the refresh header upstream.
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const [, leaderInit] = fetchMock.mock.calls[0];
     const [, followerInit] = fetchMock.mock.calls[1];
@@ -174,11 +149,6 @@ describe('proxyToGateway', () => {
     expect(res2.cookies.get('pact_refresh_token')?.value).toBe('ref-2');
   });
 
-  // A follower attaches the pre-rotation bearer (its own cookie
-  // read happened before the leader's rotation landed), so its own upstream
-  // call can legitimately come back 401 even though the session itself is
-  // fine - the leader just finished proving that by rotating it. These
-  // cover the retry-once-with-the-rotated-bearer fix.
   describe('follower 401 retry', () => {
     const cookieHeader = {
       cookie: 'pact_session=sess-1; pact_refresh_token=ref-1',
@@ -208,15 +178,11 @@ describe('proxyToGateway', () => {
 
       expect(fetchMock).toHaveBeenCalledTimes(2);
 
-      // The follower's own call comes back 401 first - its bearer is the
-      // pre-rotation value.
       upstreamCalls[1].resolve(new Response(null, { status: 401 }));
-      // The leader's redemption then lands and rotates the session.
       upstreamCalls[0].resolve(
         new Response(null, { status: 204, headers: rotationHeaders })
       );
 
-      // The follower retries once it has the rotated bearer.
       await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
       const [, retryInit] = fetchMock.mock.calls[2];
       const retryHeaders = new Headers(retryInit?.headers);
@@ -234,9 +200,6 @@ describe('proxyToGateway', () => {
       );
     });
 
-    // The superseded first response's body was never read before
-    // being discarded, which pins the upstream keep-alive connection open
-    // under undici until GC runs. The retry path must cancel it explicitly.
     it('cancels the superseded first response body before retrying a follower 401', async () => {
       const upstreamCalls: { resolve: (res: Response) => void }[] = [];
       fetchMock.mockImplementation(
@@ -255,8 +218,6 @@ describe('proxyToGateway', () => {
 
       expect(fetchMock).toHaveBeenCalledTimes(2);
 
-      // Give the follower's first (superseded) response a real, unconsumed
-      // body so cancelling it is observable.
       const supersededResponse = new Response('{"error":"unauthorized"}', {
         status: 401,
       });
@@ -292,14 +253,11 @@ describe('proxyToGateway', () => {
       expect(fetchMock).toHaveBeenCalledTimes(2);
 
       upstreamCalls[1].resolve(new Response(null, { status: 401 }));
-      // The leader's own redemption fails too (e.g. the refresh token was
-      // already used/expired) - no rotation headers, nothing to retry with.
       upstreamCalls[0].resolve(new Response(null, { status: 401 }));
 
       const [leaderRes, followerRes] = await Promise.all([leader, follower]);
       expect(leaderRes.status).toBe(401);
       expect(followerRes.status).toBe(401);
-      // No third (retry) call was ever made.
       expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
@@ -338,9 +296,6 @@ describe('proxyToGateway', () => {
         upstreamPath: '/v1/rules',
       });
 
-      // The follower buffers its body (an async read) before its own first
-      // fetch call, so - unlike the GET-only tests above - its call does not
-      // necessarily land synchronously; wait for both calls to register.
       await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
 
       upstreamCalls[1].resolve(new Response(null, { status: 401 }));

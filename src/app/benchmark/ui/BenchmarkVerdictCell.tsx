@@ -18,15 +18,6 @@ interface BenchmarkVerdictCellProps {
   };
 }
 
-/**
- * The decision of one benchmark row. An errored, throttled, or unscored row
- * never shows its decision as a verdict: it is empty or the gateway's
- * fail-open allow, not something the classifier decided. A mitigated row keeps
- * its verdict and gains a badge: the gateway masked content instead of
- * blocking. A row that needed more than one request carries a muted "×N"
- * marker, whatever its kind: a throttled or errored row is the one that spent
- * the most retries.
- */
 const verdictCellBody = (row: BenchmarkVerdictCellProps['row']) => {
   switch (rowVerdictKind(row)) {
     case 'error':

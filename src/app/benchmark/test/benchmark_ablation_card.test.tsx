@@ -40,7 +40,6 @@ const answer = (status: number, body: unknown) => {
   );
 };
 
-// Waits for the stubbed answer to be served, then lets the hook consume it.
 const settled = async () => {
   await waitFor(() => expect(answered).toBe(true));
   await act(async () => {
@@ -112,7 +111,6 @@ describe('BenchmarkAblationCard', () => {
     const hints = await screen.findAllByTestId(
       'benchmark-ablation-unknown-hint'
     );
-    // The classifier-only row: 3 unknown attacks + 2 unknown benign rows.
     expect(hints[0]).toHaveTextContent('5');
     fireEvent.focus(hints[0]);
 

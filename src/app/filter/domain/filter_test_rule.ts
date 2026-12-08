@@ -1,13 +1,6 @@
 import { type FilterTestRuleRequest } from '@/src/__codegen__/rest/filter';
 import { type TestRuleFormState } from '@/src/app/filter/ui/types';
 
-// Domain helpers for the TestRule sandbox (pact-gateway).
-// Lets an operator paste a candidate rule (pattern +
-// verdict) and a sample and see whether pact-filter's engine would match it,
-// without creating the rule via POST /v1/rules first. No side effects --
-// pact-filter persists nothing for this call (see pact-gateway
-// internal/features/filter/handler.go's testRule docblock).
-
 export const TEST_RULE_KIND_OPTIONS = [
   'input',
   'output',
@@ -29,9 +22,6 @@ export const DEFAULT_TEST_RULE_FORM: TestRuleFormState = {
   tags: '',
 };
 
-// Mirrors pact-gateway's validateTestRuleRequest so the sandbox surfaces the
-// same "field is required" copy as a 400 would, before round-tripping to the
-// gateway at all.
 export const validateTestRuleForm = (
   form: TestRuleFormState
 ): string | undefined => {
@@ -67,10 +57,6 @@ export const buildTestRuleRequest = (
   tags: parseTags(form.tags),
 });
 
-// The gateway's TestRuleResponse.verdict mirrors the filter engine's normal
-// per-request verdict vocabulary ("safe" | "suspicious" | "hostile"). A
-// sample matches the candidate rule whenever the engine reports anything
-// other than "safe".
 export const isRuleMatch = (verdict: string): boolean => verdict !== 'safe';
 
 export const verdictBadgeClass = (verdict: string): string => {

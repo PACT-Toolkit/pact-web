@@ -13,11 +13,6 @@ export interface SaveToCorpusArgs {
   result: CheckResponse | null;
 }
 
-// useSaveToCorpus owns the "Save to corpus" trigger and its idle/saving/
-// saved/error state. Shared between TestLabWorkbench (full pipeline result)
-// and DashboardQuickProbe (quick-probe result) -- dashboard -> test_lab is a
-// grandfathered cross-feature import pair (see AGENTS.md), so consuming this
-// hook from the dashboard feature does not add a new boundary edge.
 export function useSaveToCorpus() {
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const { trigger: saveCorpusEntry } = useSaveBenchmarkCorpusEntry();

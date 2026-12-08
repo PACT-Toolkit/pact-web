@@ -12,12 +12,6 @@ const KNOWN_PATCH_FIELDS = new Set([
   'consensusMode',
 ]);
 
-// validateEnforcementPatch mirrors pact-gateway's PATCH /v1/config/enforcement
-// validation (internal/features/config/handler.go + internal/pipeline/types.go's
-// IsValidEnforceMode / IsValidConsensusMode) so the mock 400s on exactly the
-// same inputs the real gateway would -- an unknown field, or a known field
-// set to a value outside its accepted set. classifierEnforceMode/
-// vectorEnforceMode only ever accept "shadow"/"enforce" (no "off").
 const validateEnforcementPatch = (
   body: Record<string, unknown>
 ): string | undefined => {
@@ -52,22 +46,11 @@ const validateEnforcementPatch = (
   return undefined;
 };
 
-// GET /v1/config and PATCH /v1/config/enforcement are the two routes this
-// feature owns outright. The other three /gateway sections (sandbox/
-// diagnostics/spotlight) ride the shared POST /v1/check handler in
-// src/app/test_lab/mock/handlers/test_lab.ts -- see mock/data/gateway.ts's
-// docblock for why.
 export const handlers: RequestHandler[] = [
   http.get(`${MSW_PACT_BASE}/gateway/v1/config`, () =>
     HttpResponse.json(db.gatewayConfig.findFirst(() => true)!)
   ),
 
-  // The runtime enforcement write surface the console is wired up to.
-  // Partial update -- omitted fields are left unchanged
-  // (see MockRepository.update's mutator merging onto the existing row).
-  // Session-stateful only: like the real gateway, nothing here survives a
-  // restart, which for mock mode means a full page reload of the dev
-  // server process (there is no persistence layer to reset either way).
   http.patch(
     `${MSW_PACT_BASE}/gateway/v1/config/enforcement`,
     async ({ request }) => {

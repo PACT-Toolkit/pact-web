@@ -247,10 +247,9 @@ const process = (input: string) => processString(input, context);
 
 `Intl.NumberFormat` uses non-breaking space (U+00A0, `\xa0`) between amounts and currency symbols (e.g. `1,00\u00A0kr.`), and some locales use narrow no-break space (U+202F) for thousand separators. These look identical to regular spaces but fail `toBe()` assertions.
 
-Use `\u00A0` in expected strings and add a comment explaining why:
+Use `\u00A0` in expected strings and let the test name carry the reason:
 
 ```ts
-// Intl.NumberFormat uses non-breaking space (U+00A0) before currency symbols
 expect(result).toBe('1,00\u00A0kr.');
 ```
 

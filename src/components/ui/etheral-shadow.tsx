@@ -7,7 +7,6 @@ import {
 } from 'motion/react';
 import React, { useRef, useId, useEffect, type CSSProperties } from 'react';
 
-// Type definitions
 interface ResponsiveImage {
   src: string;
   alt?: string;

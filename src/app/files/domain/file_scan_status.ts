@@ -1,11 +1,6 @@
 import { reasonCodeDescription } from '@/src/framework/decisions/decision_outcome';
 import { pipelineStageLabel } from '@/src/framework/decisions/pipeline_stage';
 
-// Domain-owned vocabulary for FilesFileResponse.scanStatus, the content-scan
-// verdict pact-files keeps on a file. The generated type is a closed union,
-// but the value is wire data, so every helper here accepts a plain string
-// and degrades an unrecognised (or absent) value to 'unknown': a verdict
-// this build cannot read must never look cleared.
 export const FILE_SCAN_STATUSES = [
   'unknown',
   'none',
@@ -25,15 +20,10 @@ export const isFileScanStatus = (
   value !== undefined &&
   (FILE_SCAN_STATUSES as readonly string[]).includes(value);
 
-// The wire value narrowed to the closed set; anything unrecognised is
-// 'unknown'.
 export const normalizeFileScanStatus = (
   value: string | undefined
 ): FileScanStatus => (isFileScanStatus(value) ? value : 'unknown');
 
-// How a scan verdict is presented. 'none' renders nothing (the file has not
-// reached the scan stage), 'unknown' is the neutral fallback and is never
-// the allow tone.
 export type FileScanTone =
   'none' | 'progress' | 'allow' | 'block' | 'warn' | 'muted';
 
@@ -65,8 +55,6 @@ const SCAN_LABEL: Record<FileScanStatus, string> = {
 export const fileScanLabel = (status: string | undefined): string =>
   SCAN_LABEL[normalizeFileScanStatus(status)];
 
-// Longer wording for the badge tooltip and screen readers, for the states
-// whose label alone does not say what happened.
 const SCAN_HINT: Partial<Record<FileScanStatus, string>> = {
   unknown: 'The files service reported no scan verdict for this file.',
   pending: 'The scan is queued. It can take a few minutes.',
@@ -79,16 +67,12 @@ const SCAN_HINT: Partial<Record<FileScanStatus, string>> = {
 export const fileScanHint = (status: string | undefined): string | undefined =>
   SCAN_HINT[normalizeFileScanStatus(status)];
 
-// Scan states that are still moving, so the list keeps refreshing.
 export const isScanInFlight = (status: string | undefined): boolean =>
   status === 'pending' || status === 'scanning';
 
 export const isScanBlocked = (status: string | undefined): boolean =>
   status === 'blocked';
 
-// Plain words for the codes pact-files itself reports when a scan fails. A
-// Map, not an object literal: the code is wire data, and a plain-object
-// lookup would also match inherited keys such as "constructor".
 const SCAN_FAILED_REASON_DESCRIPTION = new Map<string, string>([
   ['too_large_to_scan', 'Text is over the 1 MiB scan limit'],
   ['scan_unavailable', 'The scanner stayed unavailable'],
@@ -99,15 +83,9 @@ const SCAN_FAILED_REASON_DESCRIPTION = new Map<string, string>([
 
 export type FileScanReasonText = {
   text: string;
-  // True when the code has no friendly wording and is shown as received,
-  // so the UI can set it in a muted monospace style.
   verbatim: boolean;
 };
 
-// The reason line for a blocked or failed verdict. A blocked reason reuses
-// the shared decision vocabulary, a failed one the pact-files codes above;
-// an unknown code is returned verbatim. undefined when there is nothing to
-// show.
 export const fileScanReasonText = (
   status: string | undefined,
   reason: string | undefined
@@ -126,15 +104,11 @@ export const fileScanReasonText = (
     : { text: description, verbatim: false };
 };
 
-// The stage that blocked a file, as its friendly label, or the id as received
-// for a stage this build does not know.
 export const fileScanStageLabel = (
   stage: string | undefined
 ): string | undefined =>
   stage ? (pipelineStageLabel(stage) ?? stage) : undefined;
 
-// The scan time in the viewer's locale, or undefined when it is absent or
-// not a valid timestamp.
 export const formatScannedAt = (
   scannedAt: string | undefined
 ): string | undefined => {

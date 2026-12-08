@@ -2,9 +2,7 @@ import { Input } from '@/src/components/ui/input';
 import { cn } from '@/src/lib/utils';
 
 interface DateRangeFilterProps {
-  /** `datetime-local` value of the range start; '' when unset. */
   since: string;
-  /** `datetime-local` value of the range end; '' when unset. */
   until: string;
   onSinceChange: (value: string) => void;
   onUntilChange: (value: string) => void;
@@ -13,14 +11,6 @@ interface DateRangeFilterProps {
   className?: string;
 }
 
-/**
- * A Since / Until pair of `datetime-local` inputs laid out as one filter
- * group: side by side from the `sm` breakpoint up, stacked below it, so a
- * filter row wraps the whole range as a unit instead of orphaning "Until".
- * Both inputs carry the same label above them. Promoted to framework because
- * the activity log filter and the compliance window picker each hand-rolled
- * the same pair.
- */
 export const DateRangeFilter = ({
   since,
   until,

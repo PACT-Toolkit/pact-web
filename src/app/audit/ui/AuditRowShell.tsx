@@ -5,11 +5,6 @@ import { type ReactNode, useState } from 'react';
 
 import { formatTimestamp } from '@/src/lib/format_timestamp';
 
-// Shared chrome for every audit row, regardless of topic: the clickable
-// header (topic pill + per-topic badges + timestamp), the expand/collapse
-// chevron, and the expanded body (optional per-topic insights, always
-// followed by the pretty-printed raw JSON so an operator can fall back to
-// the source of truth for any topic, decoded or not).
 export const AuditRowShell = ({
   topic,
   createdAt,

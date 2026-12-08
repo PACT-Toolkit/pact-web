@@ -13,9 +13,6 @@ const formatBytes = (bytes: number): string => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-// Row renderer for pact.files -- upload lifecycle events. Unlike
-// pact.auth/pact.account, the semantic event name is event_type, not
-// event_id (event_id is a per-event dedup UUID on this topic).
 export const AuditFilesRow = ({
   event,
   payload,
@@ -25,8 +22,6 @@ export const AuditFilesRow = ({
 }) => {
   const eventType = payload.event_type;
   const label = eventType ? (FILES_EVENT_LABELS[eventType] ?? eventType) : null;
-  // A scan event is a bad outcome only when the verdict says so; a passed,
-  // failed or skipped scan keeps the default styling.
   const isRejectedOrDeleted =
     eventType === 'file_rejected' ||
     eventType === 'file_deleted' ||

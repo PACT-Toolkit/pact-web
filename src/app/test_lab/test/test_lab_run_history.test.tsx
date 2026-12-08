@@ -5,11 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { type TestRun } from '@/src/app/test_lab/domain/test_lab_check';
 import { TestLabRunHistory } from '@/src/app/test_lab/ui/TestLabRunHistory';
 
-// A run that failed before the gateway returned a verdict has no
-// decision to show. These tests pin down that the history row renders a
-// distinct FAILED badge for that case instead of misreporting a green ALLOW
-// (the bug this issue closes -- decision defaulted to falsy/allow-shaped
-// rendering before status/error existed on the wire).
 const allowRun: TestRun = {
   id: 'run-allow',
   input: 'Summarise the report.',

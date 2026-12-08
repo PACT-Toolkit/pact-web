@@ -11,8 +11,6 @@ vi.mock('@/src/framework/auth/pact_auth/client', () => ({
   getPactAuthClient: vi.fn(),
 }));
 
-// The route only ever calls `.confirmPasswordReset(...)` on the client, so
-// the fake only needs to implement that one method.
 type ConfirmPasswordResetResult = Awaited<
   ReturnType<ReturnType<typeof getPactAuthClient>['confirmPasswordReset']>
 >;

@@ -18,11 +18,6 @@ import {
 } from '@/src/components/ui/card';
 import { checkRequestFailed } from '@/src/framework/decisions/check_request_failed';
 
-// Ad-hoc sandbox / indirect-injection probe (external_refs re-scan).
-// Sourced live from POST /v1/check's external_refs response, not
-// the pact.decisions audit feed -- see gateway_sandbox.ts's docblock for why
-// (the audit event deliberately excludes purified_content). Same
-// ad-hoc-test-panel shape as ClassifierTestPanel/RedactorTestPanel.
 export const GatewaySandboxPanel = () => {
   const { config, isLoading: configLoading } = useGatewayConfig();
   const { trigger: runCheck, data, error, isMutating } = useCheckContent();

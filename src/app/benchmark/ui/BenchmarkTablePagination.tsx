@@ -3,13 +3,11 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
 
 interface BenchmarkTablePaginationProps {
-  /** Zero-based current page. */
   page: number;
   pageCount: number;
   onPageChange: (page: number) => void;
 }
 
-/** Previous/next controls under a paged benchmark rows table. */
 export const BenchmarkTablePagination = ({
   page,
   pageCount,

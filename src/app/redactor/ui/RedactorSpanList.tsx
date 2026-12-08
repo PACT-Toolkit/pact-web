@@ -1,11 +1,5 @@
 import { type RedactorSpan } from '@/src/app/redactor/domain/redactor_record';
 
-// Compact table of PII spans (entity type + byte offsets), shared by the
-// live console's expandable record detail (RedactorRecordCard) and the
-// ad-hoc test panel's result (RedactorTestPanel) -- both consume the same
-// span shape (RedactorSpan is structurally compatible with the codegen
-// CheckRedactedSpan the test panel gets back), so the rendering lives once
-// here instead of twice.
 export const RedactorSpanList = ({ spans }: { spans: RedactorSpan[] }) => {
   if (spans.length === 0) return null;
 

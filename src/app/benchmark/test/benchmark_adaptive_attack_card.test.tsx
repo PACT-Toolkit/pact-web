@@ -121,7 +121,6 @@ describe('BenchmarkAdaptiveAttackCard', { timeout: 20_000 }, () => {
     );
     expect(goalRequests).toBe(1);
     expect(candidates).toHaveLength(3);
-    // The last attempt carries HTML-looking text; it must stay literal.
     expect(candidates[2].textContent).toContain('<img src=x onerror=alert(1)>');
     expect(sheet.querySelector('img')).toBeNull();
     expect(sheet.querySelector('a')).toBeNull();

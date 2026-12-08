@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-// listMfaFactors/listPasskeys/listIdentities/hasWebAuthnFactor read the
-// session token via next/headers' cookies() (request context) - same
-// mocking shape as route_helpers.test.ts in this directory.
 let cookieJar = new Map<string, string>();
 vi.mock('next/headers', () => ({
   cookies: () =>
@@ -94,14 +91,6 @@ describe('listMfaFactors', () => {
     await expect(listMfaFactors()).resolves.toEqual([]);
   });
 
-  // Regression test: dev:mock's auto-login never sets a real
-  // pact_session cookie (validateSessionFromCookies short-circuits before
-  // ever touching cookies - see session.ts), so a fresh mock session used
-  // to hit the "no cookie" branch above and silently return [] even though
-  // src/app/auth/mock/data/auth.ts had already seeded a passkey, an
-  // identity, and a recovery-codes row into the MockRepository. Fails
-  // before the fix (this exact assertion returned [] with the client never
-  // called), passes after it.
   it('falls back to the shared mock session token in mock mode with no cookie set', async () => {
     vi.stubEnv('NEXT_PUBLIC_API_MOCKING', 'enabled');
     cookieJar = new Map();
@@ -165,9 +154,6 @@ describe('listPasskeys', () => {
     ]);
   });
 
-  // Regression test (see listMfaFactors' matching test above
-  // for the full explanation): a fresh dev:mock session now sees the
-  // seeded passkey without a manual login round trip.
   it('falls back to the shared mock session token in mock mode with no cookie set', async () => {
     vi.stubEnv('NEXT_PUBLIC_API_MOCKING', 'enabled');
     cookieJar = new Map();
@@ -205,9 +191,6 @@ describe('listIdentities', () => {
     expect(listIdentitiesMock).not.toHaveBeenCalled();
   });
 
-  // Regression test (see listMfaFactors' matching test above
-  // for the full explanation): a fresh dev:mock session now sees the
-  // seeded GitHub identity without a manual login round trip.
   it('falls back to the shared mock session token in mock mode with no cookie set', async () => {
     vi.stubEnv('NEXT_PUBLIC_API_MOCKING', 'enabled');
     cookieJar = new Map();

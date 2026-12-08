@@ -2,7 +2,6 @@ interface BenchmarkSubmitErrorBannerProps {
   message: string;
 }
 
-// `whitespace-pre-line` keeps the lines of a multi-line server report.
 export const BenchmarkSubmitErrorBanner = ({
   message,
 }: BenchmarkSubmitErrorBannerProps) => (

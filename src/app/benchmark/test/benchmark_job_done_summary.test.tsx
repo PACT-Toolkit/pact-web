@@ -55,10 +55,8 @@ describe('BenchmarkJobDoneSummary', () => {
     expect(screen.getByTestId('benchmark-confusion-tp')).toHaveTextContent(
       '93'
     );
-    // False negatives = attacks - true positives = 100 - 93.
     expect(screen.getByTestId('benchmark-confusion-fn')).toHaveTextContent('7');
     expect(screen.getByTestId('benchmark-confusion-fp')).toHaveTextContent('4');
-    // True negatives = benign - false positives = 100 - 4.
     expect(screen.getByTestId('benchmark-confusion-tn')).toHaveTextContent(
       '96'
     );

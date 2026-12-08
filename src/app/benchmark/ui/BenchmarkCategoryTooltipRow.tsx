@@ -11,7 +11,6 @@ interface BenchmarkCategoryTooltipRowProps {
   point: CategoryChartPoint;
 }
 
-/** Sample-size line under a series value: the fraction and its 95% interval, or why there is no rate. */
 function sampleLine(seriesKey: CategorySeriesKey, p: CategoryChartPoint) {
   const isDetection = seriesKey === 'detectionRate';
   const interval = isDetection ? p.detectionInterval : p.fpInterval;
@@ -24,12 +23,6 @@ function sampleLine(seriesKey: CategorySeriesKey, p: CategoryChartPoint) {
   return `${hits} of ${rows} ${kind} rows · 95% CI ${interval.low}-${interval.high}%`;
 }
 
-/**
- * One series row of the per-category chart tooltip: the label and value
- * (`n/a` for an undefined rate), the sample size under it and, on the last
- * series row only, the category's error and loss counters so they show once
- * per tooltip rather than under both series.
- */
 export const BenchmarkCategoryTooltipRow = ({
   seriesKey,
   point,

@@ -14,8 +14,6 @@ export type SettingsPage = {
   icon: LucideIcon;
 };
 
-// The single list of settings pages. The in-page settings nav and the app
-// sidebar both derive from it, so a new page is added in exactly one place.
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     href: '/settings/account',
@@ -49,8 +47,6 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   },
 ];
 
-// Longest matching href wins, so /settings/account stays Profile only for
-// its own route and never swallows /settings/account/consents.
 export const findActiveSettingsPage = (
   pathname: string
 ): SettingsPage | undefined =>

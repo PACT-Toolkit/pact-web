@@ -1,10 +1,5 @@
 import { useGetAdaptiveCampaignGoal } from '@/src/__codegen__/rest/benchmark';
 
-/**
- * One goal with its attempt transcript. The request goes out only while a
- * goal is open: a null goal id disables the read, so a closed transcript
- * costs nothing.
- */
 export function useBenchmarkAdaptiveGoal(
   campaignId: string | null,
   goalId: string | null

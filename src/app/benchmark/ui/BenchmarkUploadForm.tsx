@@ -24,19 +24,11 @@ import { Label } from '@/src/components/ui/label';
 import { Switch } from '@/src/components/ui/switch';
 
 interface BenchmarkUploadFormProps {
-  /** `ablation` is true only when the operator switched the option on. */
   onSubmit: (
     corpusText: string,
     options: { ablation: boolean }
   ) => Promise<void>;
-  /** True only while this form's own submission is in flight - drives the
-   * "Submitting..." button copy. Kept separate from `disabled` so a
-   * concurrent submission from a sibling form never makes this button claim
-   * to be submitting when it isn't. */
   isSubmitting: boolean;
-  /** True while a sibling form (the hub import card) is submitting, so this
-   * form stays locked out of a second concurrent submission without
-   * misreporting its own state. */
   disabled: boolean;
 }
 

@@ -12,12 +12,6 @@ import {
 
 export const runtime = 'nodejs';
 
-// POST /api/auth/mfa/passkey/begin
-// No body - the mfa_token comes off the same httpOnly pact_mfa_token
-// cookie /api/auth/mfa/verify reads. Starts a WebAuthn assertion ceremony
-// scoped to that token's owner, as an alternative to submitting a
-// TOTP/recovery code.
-// Returns: { ceremonyId, options }
 export const POST = async () => {
   const mfaToken = await getMfaToken();
   if (!mfaToken) {
@@ -30,12 +24,6 @@ export const POST = async () => {
   try {
     resp = await getPactAuthClient().beginMfaPasskey({ mfaToken });
   } catch (err) {
-    // BeginMfaPasskeyAssertion only reads the challenge (GetChallengeUserID),
-    // never consumes it - so the one Unauthenticated outcome it can raise is
-    // always "the challenge itself is already dead" (mfa.ErrChallengeInvalid),
-    // unlike the finish route below which also has to distinguish a
-    // verification failure. See BeginMfaPasskeyAssertion's docblock in
-    // pact-auth/internal/features/mfa/handler.go.
     if (err instanceof ConnectError && err.code === Code.Unauthenticated) {
       return challengeExpiredResponse();
     }

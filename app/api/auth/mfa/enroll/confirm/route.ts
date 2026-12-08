@@ -15,16 +15,6 @@ export const runtime = 'nodejs';
 
 type Body = { factorId?: unknown; code?: unknown };
 
-// POST /api/auth/mfa/enroll/confirm
-// Body: { factorId, code }   - `code` is the 6-digit TOTP from the user's
-//                              authenticator app
-// Returns: { recoveryCodes: string[] }
-//
-// On success pact-auth flips the pending factor to verified and rotates
-// a fresh batch of recovery codes. The caller MUST display these once
-// and prompt the user to save them - pact-web never persists or surfaces
-// them again. Users who lose them can regenerate via
-// /api/auth/mfa/recovery-codes (which invalidates the prior batch).
 export const POST = async (req: NextRequest) => {
   const sessionToken = await getSessionToken();
   if (!sessionToken) {
@@ -42,8 +32,6 @@ export const POST = async (req: NextRequest) => {
       { status: 400 }
     );
   }
-  // Cheap client-side guard so we don't burn a server round-trip on
-  // obviously malformed input. pact-auth re-validates server-side.
   if (!isString(body.code) || !/^\d{6}$/.test(body.code)) {
     return NextResponse.json(
       { error: 'code must be 6 digits', code: 'invalid_code' },

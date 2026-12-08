@@ -40,16 +40,8 @@ import {
 import { cn } from '@/src/lib/utils';
 
 type LoginFormProps = React.ComponentProps<'div'> & {
-  // Providers this deployment offers (resolved per request on the server,
-  // see app/(auth)/login/page.tsx). Empty hides the provider grid and the
-  // email divider; passkey and password sign-in always remain.
   oauthProviders: OAuthProvider[];
   initialError?: string | null;
-  // Where to send the user after a successful password or passkey sign-in.
-  // Defaults to /dashboard when the caller has nothing more specific (see
-  // app/(auth)/login/page.tsx, which resolves this via safeNextPath so it's
-  // always a safe same-origin path by the time it gets here). Not used on
-  // the MFA step-up branch - see AuthLoginMfaChallengeForm's docblock.
   returnTo?: string;
 };
 
@@ -150,9 +142,7 @@ export const AuthLoginForm = ({
     setServerError(null);
     try {
       await loginMutation.trigger({ email, password });
-    } catch {
-      // no-op
-    }
+    } catch {}
   };
 
   return (

@@ -78,9 +78,7 @@ export const AuthSettingsTotpEnrollPanel = ({
     setError(null);
     try {
       await beginMutation.trigger();
-    } catch {
-      // no-op
-    }
+    } catch {}
   };
 
   const onVerify = async (e: React.FormEvent) => {
@@ -92,9 +90,7 @@ export const AuthSettingsTotpEnrollPanel = ({
         factorId: enrollment.factorId,
         code: code.trim(),
       });
-    } catch {
-      // no-op
-    }
+    } catch {}
   };
 
   const onCopySecret = async () => {
@@ -185,13 +181,6 @@ export const AuthSettingsTotpEnrollPanel = ({
               )}
             </Button>
           </div>
-          {/*
-            Visually hidden - the QR code and the secret field above cover
-            sighted and manual-entry use. Screen-reader users who can't
-            scan the QR still need the full otpauth:// URI: some
-            authenticator apps accept pasting it directly instead of a
-            manual secret.
-          */}
           <p data-testid="totp-otpauth-url" className="sr-only">
             Authenticator setup link: {enrollment.otpauthUrl}
           </p>

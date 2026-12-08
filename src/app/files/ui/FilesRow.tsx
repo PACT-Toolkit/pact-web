@@ -16,23 +16,6 @@ import { FilesScanDetail } from '@/src/app/files/ui/FilesScanDetail';
 import { FilesStatusBadge } from '@/src/app/files/ui/FilesStatusBadge';
 import { Button } from '@/src/components/ui/button';
 
-// One row of the files list. Owns its own download-URL mint (GET
-// /v1/files/{id}) as a per-file SWR hook, keyed by file id via the `key`
-// prop on the caller's list.map(...) - each row mounts once per file and
-// keeps its own SWR cache entry, so a failed mint for one file never
-// affects another.
-//
-// The previous implementation minted download URLs in a
-// useEffect in the parent, keyed off a `serverFiles`/`extras` dependency
-// pair. A failed mint set an error flag in `extras` but never set
-// `downloadUrl`, so the effect's own "still missing a URL" filter matched
-// again next render, re-running the mint immediately - forever, with no
-// backoff, hammering the endpoint. Routing the mint through SWR instead
-// means a failure is a normal SWR error state: SWR's own exponential
-// backoff governs retries, and nothing here re-triggers a fetch just
-// because state changed - only mount, an explicit revalidate() call (the
-// manual Retry button below), or an upstream list refresh that the file id
-// disappearing from can trigger via onMissing.
 export const FilesRow = ({
   file,
   onListChange,
@@ -42,8 +25,6 @@ export const FilesRow = ({
 }) => {
   const [busy, setBusy] = useState(false);
   const fileId = file.id ?? '';
-  // The gateway withholds the download URL of a file the scan blocked, so the
-  // list row alone decides: no mint, no download, no error label.
   const downloadWithheld = isScanBlocked(file.scanStatus);
 
   const {
@@ -57,10 +38,6 @@ export const FilesRow = ({
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
       onSuccess: (result) => {
-        // The file disappeared server-side (e.g. deleted from another
-        // tab/session). Tell the parent to refresh the list rather than
-        // keep this row's SWR key alive against a file that no longer
-        // exists.
         if (result.status === 404) onListChange();
       },
     },
@@ -84,9 +61,7 @@ export const FilesRow = ({
     setBusy(true);
     try {
       await deleteFilesId(fileId);
-    } catch {
-      // DELETE is idempotent; transient errors resolve on next list refresh.
-    }
+    } catch {}
     setBusy(false);
     onListChange();
   };

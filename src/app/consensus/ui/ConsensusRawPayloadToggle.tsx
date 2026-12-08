@@ -5,14 +5,6 @@ import { useState } from 'react';
 
 import { prettyPayload } from '@/src/app/audit/domain/audit_event_variant';
 
-// Collapsible raw-JSON fallback for one consensus record.
-// Visually mirrors AuditRowShell's expand/collapse chrome on /audit rather
-// than reusing it directly -- ConsensusRecordCard's layout (badge row +
-// vote chips) doesn't nest inside AuditRowShell's header/body split, so
-// this is a small dedicated toggle instead. prettyPayload is a
-// cross-feature domain import (app -> app), already an established pattern
-// in this codebase (see consensus_record.ts's re-derivation of
-// DecisionPayload).
 export const ConsensusRawPayloadToggle = ({
   rawPayload,
 }: {

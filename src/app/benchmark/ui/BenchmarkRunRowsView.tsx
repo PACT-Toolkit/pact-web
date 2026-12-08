@@ -52,7 +52,6 @@ export const BenchmarkRunRowsView = ({ runId }: BenchmarkRunRowsViewProps) => {
     { offset, category, outcome }
   );
 
-  // There is no single-run endpoint: find the run in the full run list.
   const { runs, isLoading: isRunsLoading } = useBenchmarkRuns('all');
   const run = useMemo(() => runs.find((r) => r.id === runId), [runs, runId]);
   const categories = run?.per_category?.map((c) => c.category) ?? [];
@@ -61,7 +60,6 @@ export const BenchmarkRunRowsView = ({ runId }: BenchmarkRunRowsViewProps) => {
   const from = offset + 1;
   const to = Math.min(offset + RUN_ROWS_PAGE_SIZE, total);
 
-  // Any filter change goes back to the first page.
   const changeOutcome = (value: string) => {
     setOutcome(value);
     setPage(0);

@@ -32,11 +32,6 @@ import {
 type ServerError = { code: string | null; message: string };
 
 type AuthLoginMfaChallengeFormProps = {
-  // Absolute post-MFA redirect target, carried in from the OAuth callback
-  // (see app/(auth)/login/mfa/page.tsx). Undefined for the password-login
-  // MFA path, which has no return_to concept and always lands on /dashboard.
-  // May be cross-origin (dev cross-device flows, PACT_AUTH_DEFAULT_RETURN_TO),
-  // so a full navigation is used instead of the client-side router.
   returnTo?: string;
 };
 
@@ -90,16 +85,6 @@ export const AuthLoginMfaChallengeForm = ({
     },
   });
 
-  // Alternative to the TOTP/recovery-code form below. A ceremony
-  // that never reaches the server (cancelled, unsupported) or one pact-auth
-  // rejects before consuming the mfa_token never disables the code input or
-  // submit button - the TOTP path stays fully usable. One that pact-auth
-  // parses but fails to verify has already consumed the token by the time
-  // the failure comes back (passkey_failed), same as the finish route's
-  // challenge_expired/no_challenge cases - the catch block below redirects
-  // on all three immediately instead of waiting for a doomed TOTP submit to
-  // discover it. See completeMfaWithPasskey's and the finish route's
-  // docblocks.
   const onPasskeyClick = async () => {
     setValidationError(null);
     setServerError(null);
@@ -115,11 +100,6 @@ export const AuthLoginMfaChallengeForm = ({
     } catch (err) {
       setPasskeyPending(false);
       if (err instanceof ApiError) {
-        // The finish route's { code, error } body - challenge_expired and
-        // no_challenge mean the mfa_token is dead (same as the TOTP path
-        // above), and passkey_failed means this very call is what just
-        // consumed it (see completeMfaWithPasskey's docblock). All three
-        // leave nothing left to retry on this page, so bounce the same way.
         if (
           err.info?.code === MFA_STEP_UP_ERROR_CODES.challengeExpired ||
           err.info?.code === MFA_STEP_UP_ERROR_CODES.noChallenge ||
@@ -165,9 +145,7 @@ export const AuthLoginMfaChallengeForm = ({
 
     try {
       await verify.trigger({ code: trimmed, isRecovery: mode === 'recovery' });
-    } catch {
-      // no-op
-    }
+    } catch {}
   };
 
   const toggleMode = () => {

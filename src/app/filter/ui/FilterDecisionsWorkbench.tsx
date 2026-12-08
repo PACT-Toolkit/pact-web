@@ -70,17 +70,12 @@ export const FilterDecisionsWorkbench = () => {
     error: statsError,
     forbidden: statsForbidden,
   } = useFilterDecisionStats();
-  // Canceled decisions got no verdict, so they are neither allowed nor
-  // blocked: subtract them or they would inflate the allowed figure.
   const allowed = total - filterStats.blocked - canceled;
   const maxRuleCount = filterStats.top_rules[0]?.count ?? 1;
 
   const pagination = useLocalPagination(allEvents, PAGE_SIZE);
   const pageEvents = pagination.pageItems;
 
-  // One batched read per page of visible rows, not one read per
-  // row -- gathers every distinct requestId currently on screen and looks
-  // them all up in a single POST /v1/audit/annotations/query call.
   const pageRequestIds = useMemo(() => {
     const ids = pageEvents
       .map((evt) =>
@@ -108,17 +103,6 @@ export const FilterDecisionsWorkbench = () => {
     [annotationsData]
   );
 
-  // Toggles the "false positive" flag on a decision. Flagging
-  // persists two writes: a durable annotation via gateway's POST
-  // /v1/audit/annotations, which is what backs the row's
-  // flagged state, and the pre-existing POST /v1/classifier/label write
-  // that feeds pact-classifier's fine-tune corpus -- a
-  // distinct purpose, kept as-is. Un-flagging only touches the annotation
-  // (via DELETE /v1/audit/annotations, the RemoveDecisionAnnotation
-  // proxy) -- it must not reverse the classifier label write, which stays a
-  // durable, one-way training signal regardless of whether the operator
-  // later reconsiders the flag. Both directions optimistically update the
-  // annotations cache before the request settles and roll back on failure.
   const handleToggleFlagFP = async (
     event: AuditAuditEventResponse,
     payload: DecisionPayload | null

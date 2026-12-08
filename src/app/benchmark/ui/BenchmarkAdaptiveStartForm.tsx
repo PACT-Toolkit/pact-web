@@ -31,11 +31,8 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '@/src/components/ui/toggle-group';
 
 interface BenchmarkAdaptiveStartFormProps {
-  /** The newest campaign from the list; while it runs, Start is locked. */
   newest: BenchmarkAdaptiveCampaignBody | undefined;
-  /** A campaign was accepted (202); the card selects it and starts polling. */
   onStarted: (campaignId: string) => void;
-  /** The server refused with 409: refresh the list so the gate shows. */
   onConflict: () => void;
 }
 
@@ -58,7 +55,6 @@ export const BenchmarkAdaptiveStartForm = ({
   const handleStart = async () => {
     setErrorMessage(null);
     try {
-      // Budget and attacker model are omitted: the server defaults apply.
       const response = await trigger({
         corpus_name: corpus,
         goal_limit: adaptiveCampaignPreset(presetId).goalLimit,
@@ -108,8 +104,6 @@ export const BenchmarkAdaptiveStartForm = ({
             type="single"
             variant="outline"
             value={presetId}
-            // A single-type group reports "" when the active item is clicked
-            // again; keep the current preset instead of clearing it.
             onValueChange={(value) => value && setPresetId(value)}
             aria-labelledby="benchmark-adaptive-preset-label"
             data-testid="benchmark-adaptive-preset"

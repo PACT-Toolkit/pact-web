@@ -5,19 +5,8 @@ import { DecisionBadge } from '@/src/framework/decisions/decision_badge';
 import { formatPercent } from '@/src/framework/format/format_percent';
 import { formatTimestamp } from '@/src/lib/format_timestamp';
 
-// Any label other than "benign" is treated as flagged for badge coloring --
-// the classifier sub-object's label is a free-form string on the wire (see
-// src/lib/decisions/decision_payload.ts), not a closed enum this console can
-// exhaustively switch over.
 const isFlaggedLabel = (label?: string) => Boolean(label) && label !== 'benign';
 
-// One classifier-stage verdict: label badge, confidence score, engine tag,
-// top-level decision, and a badge noting whether consensus arbitrated the
-// request. Visually mirrors the badge-row + info-line layout of
-// ConsensusRecordCard / RedactorRecordCard without reusing either directly --
-// this card has no expandable detail panel (no per-verdict field the console
-// can currently surface benefits from a collapsible section, unlike
-// redactor's per-span table).
 export const ClassifierRecordCard = ({
   record,
 }: {

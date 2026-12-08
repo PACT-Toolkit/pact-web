@@ -28,20 +28,12 @@ describe('useDashboardPipelineStats - audit:stats 403 gate', () => {
 
     await waitFor(() => expect(result.current.statsForbidden).toBe(true));
 
-    // /v1/audit/events (the live stream, a separate permission) is
-    // unaffected -- the console's Quick Probe / Live Decisions widgets
-    // keep working for a caller who merely lacks audit:stats.
     expect(result.current.streamError).toBe(false);
     expect(result.current.statsError).toBe(false);
     expect(result.current.stats.total).toBe(0);
   });
 
   it('exposes statsForbidden=true when the 403 body is text/plain (real gateway shape)', async () => {
-    // The real gateway's authz middleware answers 403 with a text/plain
-    // body, not JSON. The generated custom fetch must resolve that as
-    // { data: '...', status: 403 } instead of throwing from JSON.parse --
-    // previously the parse threw, SWR saw an error, and this gate never
-    // engaged outside mock mode (where the 403 body happens to be JSON).
     server.use(
       http.get(
         '*/v1/audit/stats',
@@ -123,32 +115,18 @@ describe('useDashboardPipelineStats - non-403 failure surfacing', () => {
 
 describe('BENIGN_CLASSIFIER_LABELS', () => {
   it('matches the vendored pact-contracts benign-label contract exactly', () => {
-    // Drift guard: BENIGN_CLASSIFIER_LABELS must derive 1:1 from BENIGN_LABELS
-    // (src/__codegen__/schema/pact-decisions, vendored from pact-contracts'
-    // decisions/benign_labels.json). If pact-contracts adds or removes a
-    // label, `pnpm api:update` + `pnpm schema:codegen` regenerates
-    // BENIGN_LABELS and this assertion catches the drift immediately.
     expect(BENIGN_CLASSIFIER_LABELS).toEqual(
       new Set(BENIGN_LABELS.map((label) => label.toLowerCase()))
     );
   });
 
   it('normalizes the derived set to lowercase, ready for case-insensitive lookup', () => {
-    // BENIGN_CLASSIFIER_LABELS itself only ever holds lowercase entries -
-    // isBenignLabel does the actual case folding by lowercasing the
-    // *incoming* label before the `.has()` lookup (see the "any case" test
-    // below, which exercises that path end-to-end via decisionSeverity).
     for (const label of BENIGN_LABELS) {
       expect(BENIGN_CLASSIFIER_LABELS.has(label.toLowerCase())).toBe(true);
     }
   });
 
   it('does not vendor the empty-label rule as a set entry', () => {
-    // The contract's $comment documents "absent/empty counts as benign" as a
-    // consumer-side presence rule, deliberately not an entry in
-    // decisions/benign_labels.json's `labels` array. Confirmed here so the
-    // vendored contract's shape stays honest, and exercised end-to-end via
-    // decisionSeverity below.
     expect(BENIGN_CLASSIFIER_LABELS.has('')).toBe(false);
   });
 

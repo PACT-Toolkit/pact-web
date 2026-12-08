@@ -25,13 +25,8 @@ const record = (dp: DecisionPayload): DecisionRecord => {
   };
 };
 
-// Two client-app decisions (one blocked), one Test Lab block, one benchmark
-// allow - enough to give every rendered tab a distinct count.
 const RECORDS: DecisionRecord[] = [
   record({ decision: 'allow' }),
-  // The classifier labels double as row identity in assertions below - the
-  // collapsed AuditDecisionRow renders classifier.label as a badge (unlike
-  // filter.rule_id, which sits behind the expand toggle).
   record({
     decision: 'block',
     reason: 'filter_hostile',
@@ -60,9 +55,6 @@ const renderStream = (records: DecisionRecord[] = RECORDS) =>
     ) as ReactNode
   );
 
-// The source strip is a filter group of aria-pressed buttons (deliberately
-// not ARIA tabs -- see the component comment), sharing button names like
-// "All N" with the severity chips, so every query scopes through the group.
 const sourceStrip = () =>
   screen.getByRole('group', { name: 'Decision source' });
 const severityChips = () => screen.getByRole('group', { name: 'Severity' });
@@ -98,8 +90,6 @@ describe('DashboardLiveDecisions source tabs', () => {
       within(sourceStrip()).getByRole('button', { name: /test lab/i })
     );
 
-    // Only the Test Lab block remains: its classifier badge is visible, the
-    // client-only row's is not.
     expect(screen.getByText('lab-inject')).toBeInTheDocument();
     expect(screen.queryByText('client-inject')).not.toBeInTheDocument();
   });
@@ -107,7 +97,6 @@ describe('DashboardLiveDecisions source tabs', () => {
   it('scopes the severity chip counts to the selected source tab', () => {
     renderStream();
 
-    // Whole window first: 4 decisions, 2 blocked.
     expect(
       within(severityChips()).getByRole('button', { name: 'All 4' })
     ).toBeInTheDocument();
@@ -119,8 +108,6 @@ describe('DashboardLiveDecisions source tabs', () => {
       within(sourceStrip()).getByRole('button', { name: /client app/i })
     );
 
-    // Client app only: 2 decisions, 1 blocked - the chips describe the
-    // filtered list, not the whole window.
     expect(
       within(severityChips()).getByRole('button', { name: 'All 2' })
     ).toBeInTheDocument();

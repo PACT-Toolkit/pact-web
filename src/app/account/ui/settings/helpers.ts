@@ -1,37 +1,17 @@
-// UI-local helpers for the /settings/account/* pages.
-// Pure functions and constants only -- no React, no SWR.
-
-// ── Consent document display ──────────────────────────────────────────────
-
 export const DOCUMENT_LABELS: Record<string, string> = {
   terms_of_service: 'Terms of Service',
   privacy_policy: 'Privacy Policy',
   marketing_email: 'Marketing email opt-in',
 };
 
-// titleCase converts a snake_case slug to Title Case as a fallback
-// for document slugs not found in DOCUMENT_LABELS. New document types
-// added in pact-account will degrade gracefully without a UI deploy.
 export const titleCase = (slug: string): string =>
   slug
     .split('_')
     .map((p) => (p ? p[0].toUpperCase() + p.slice(1) : p))
     .join(' ');
 
-// ── Erasure ───────────────────────────────────────────────────────────────
-
-// The literal string the user must type to arm the erasure button.
-// Kept constant (not localised) so the UX doesn't shift under
-// internationalisation -- typing a fixed phrase signals intentionality
-// regardless of the UI language.
 export const ERASURE_CONFIRM = 'DELETE MY ACCOUNT';
 
-// ── Export download ───────────────────────────────────────────────────────
-// triggerDownload itself lives in src/framework/helpers/download.ts - it's
-// shared with the auth recovery-codes card.
-
-// makeExportFilename stamps today's local date into the filename so
-// repeated exports don't silently overwrite each other.
 export const makeExportFilename = (): string => {
   const d = new Date();
   const yyyy = d.getFullYear();
@@ -40,8 +20,6 @@ export const makeExportFilename = (): string => {
 
   return `pact-account-export-${yyyy}-${mm}-${dd}.json`;
 };
-
-// ── Preferences toggles ───────────────────────────────────────────────────
 
 export type ToggleKey = 'marketing_email' | 'product_email';
 

@@ -17,8 +17,6 @@ const MAX_LABEL = 64;
 
 type Body = { passkeyId?: unknown; label?: unknown };
 
-// POST /api/auth/passkey/rename
-// Body: { passkeyId, label }
 export const POST = async (req: NextRequest) => {
   const sessionToken = await getSessionToken();
   if (!sessionToken) {

@@ -30,11 +30,6 @@ import { TRAFFIC_SOURCE_TEST_LAB } from '@/src/lib/decisions/traffic_source';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-// Builds the SWR-shaped success envelope (matches the generated
-// listBenchmarkTestLabRuns fetcher's return type) for an optimistic update,
-// prepending the just-submitted run ahead of whatever the cache currently
-// holds. Used both as `optimisticData` and as the resolved value while the
-// real POST + revalidation are in flight.
 const withOptimisticRun = (
   current: ListBenchmarkTestLabRunsQueryResult | undefined,
   record: TestLabRunRecord
@@ -52,18 +47,11 @@ const withOptimisticRun = (
   };
 };
 
-// useTestLabRun owns the Test Lab run state machine: pipeline status, layer
-// decisions, the active-layer animation index, the latest /v1/check result,
-// and the optimistic run-history save. Callers own the UI-only state
-// (input text, attack type, selected layer) and pass inputText/attackType
-// into runCheck on each invocation.
 export function useTestLabRun() {
   const [status, setStatus] = useState<RunStatus>('idle');
   const [layers, setLayers] = useState<LayerState[]>(BLANK_LAYERS);
   const [activeIdx, setActiveIdx] = useState(-1);
   const [result, setResult] = useState<CheckResponse | null>(null);
-  // Size message for a run the gateway refused with a 413; null for any
-  // other outcome. The block itself renders through `result`/`layers`.
   const [inputTooLargeMessage, setInputTooLargeMessage] = useState<
     string | null
   >(null);
@@ -78,11 +66,6 @@ export function useTestLabRun() {
       ? historyResponse.data.runs.map(toTestRun)
       : [];
 
-  // persistRun saves one Test Lab run (success or failed) via the same
-  // optimistic mutateHistory path. Best-effort: a save failure surfaces
-  // through historySaveError but is never allowed to mask whatever status
-  // the caller already set (a check failure must stay visible even if the
-  // follow-up save of that failure also fails).
   const persistRun = useCallback(
     (payload: SaveRunPayload, optimisticRecord: TestLabRunRecord) => {
       setHistorySaveError(false);
@@ -134,12 +117,6 @@ export function useTestLabRun() {
         );
       }
 
-      // Animate one active-stage highlight per pre-run stage definition,
-      // skipping any bypassed stage. This walks LAYER_DEFINITIONS (the base
-      // stage set known before the response arrives -- a conditionally
-      // rendered sandbox stage only exists once the response is in hand, so
-      // it never has a pending animation frame). 200ms/stage keeps the total
-      // walk roughly the same as the previous fixed two-stage animation.
       for (let i = 0; i < LAYER_DEFINITIONS.length; i += 1) {
         if (bypassLayers.includes(LAYER_DEFINITIONS[i].id)) continue;
         setActiveIdx(i);
@@ -180,9 +157,6 @@ export function useTestLabRun() {
         );
         setStatus('error');
 
-        // Persist the failed run only when this run would have been
-        // persisted on success (a full pipeline run, not a bypass re-run) --
-        // same gate the success branch below uses.
         if (bypassLayers.length === 0) {
           const summary = e instanceof Error ? e.message : 'check failed';
           const payload: SaveRunPayload = {

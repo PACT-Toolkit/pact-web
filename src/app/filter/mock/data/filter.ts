@@ -15,10 +15,6 @@ import {
   type DecisionPayload,
 } from '@/src/lib/decisions/decision_payload';
 
-// Stateless fixture for GET /v1/filter/packs (no CRUD needed -- see
-// pact-mock-data's "stateless mock data" pattern). One pack per engine kind
-// pact-filter actually runs, mirroring the shapes documented in
-// pact-gateway's api/swagger/filter.yaml.
 export const MOCK_LOADED_PACKS: FilterLoadedPackResponse[] = [
   {
     id: 'pack-builtin-injection',
@@ -70,18 +66,6 @@ const topRuleCounts = (
     .slice(0, limit)
     .map(([label, count]) => ({ label, count }));
 
-/**
- * Mock counterpart of pact-audit's SQL-side decision stats aggregate --
- * computes the exact GET /v1/audit/stats shape over the mock decisions
- * repository so mock mode exercises the same contract as pact-gateway.
- *
- * The mock payloads only model the filter stage (decision, filter.rule_id,
- * reason); they never populate the nested classifier/redactor/consensus
- * objects the real gateway payload carries, so those two stages come back
- * genuinely empty here -- same as they always have in mock mode, since the
- * pre-existing client-side aggregation read those same (never-populated)
- * fields.
- */
 export const computeDecisionStats = (
   events: AuditAuditEventResponse[],
   window: UnixWindow = {}
@@ -119,9 +103,6 @@ export const computeDecisionStats = (
     canceled,
     latest_at_unix: latestAtUnix,
     filter: {
-      // The mock payload has no nested filter.verdict; every blocked
-      // decision in the fixtures carries reason "filter_hostile", so
-      // block == flagged == hostile here.
       flagged: blocked,
       blocked,
       block_rate: total > 0 ? (blocked / total) * 100 : 0,
@@ -179,10 +160,6 @@ export const createFilterMockData = (db: DB): void => {
     db.decisions.create(buildEvent(offsetMs, payload));
   };
 
-  // A few rows declare a traffic_source so the dashboard's
-  // source tabs (Client app / Test Lab / Benchmark) have every bucket
-  // populated on first load in dev:mock. Undeclared rows are real
-  // client-app traffic, same as on the live wire.
   seed(2 * min, {
     request_id: 'req-a1b2c3',
     decision: 'block',
@@ -191,12 +168,6 @@ export const createFilterMockData = (db: DB): void => {
     filter: {
       verdict: 'hostile',
       rule_id: 'inject-003',
-      // Matched span -- the redactor-masked excerpt of the
-      // normalized input that triggered the block, so the audit UI has a
-      // dev:mock row exercising the collapsed "blocked by filter" badge and
-      // the expanded matched-span/causal-span detail together. The
-      // [REDACTED:EMAIL] token mirrors pact-redactor's BuildRedacted mask
-      // format -- visible mask characters, not a client-side truncation.
       matched_span: {
         start: 12,
         end: 76,
@@ -425,12 +396,6 @@ export const createFilterMockData = (db: DB): void => {
     engine: 'filter',
     filter: {
       verdict: 'hostile',
-      // Fixed to BLOCKED_RULES[0] -- dev:mock seed data must be
-      // reproducible run-to-run, which Math.random() at seed time was not.
-      // The excerpt stays deliberately theme-generic (touches
-      // instruction-override, role-override, and jailbreak phrasing at
-      // once) rather than tied to this one rule specifically, since the
-      // other rows above already cover rule-specific matched excerpts.
       rule_id: BLOCKED_RULES[0],
       matched_span: {
         start: 0,
@@ -448,13 +413,6 @@ export const createFilterMockData = (db: DB): void => {
     latency_ms: 3,
     created_at: '',
   });
-  // A block whose engine (cel) has no visualised-stage mapping, so
-  // the audit UI must render its causal spans as unattributed rather than
-  // silently dropping them. Exercises the same diagnostics field as
-  // the filter_hostile row above, but on an engine outside
-  // STAGE_ATTRIBUTED_ENGINES (decision_stage_attribution.ts). Seeded at the
-  // same 1-minute offset as the newest row above so it sorts onto the
-  // audit feed's default first page (PAGE_SIZE=50) instead of the tail end.
   seed(1 * min, {
     request_id: 'req-i7j8k9',
     decision: 'block',
@@ -472,13 +430,6 @@ export const createFilterMockData = (db: DB): void => {
     latency_ms: 9,
     created_at: '',
   });
-  // A decision whose CEL stage ran but failed open on a budget
-  // timeout -- no rule ever finished evaluating, so rule_id/rule_name/outcome
-  // are absent (celeval only names a rule once its expression actually
-  // resolves) while skipped_reason still carries why. The pipeline's earlier
-  // stages allowed here, same as any other allow decision that reaches the
-  // CEL tier. Seeded near the fired-rule row above (same reasoning: sorts
-  // onto the audit feed's default first page instead of the tail end).
   seed(3 * min, {
     request_id: 'req-l4m5n6',
     decision: 'allow',
@@ -488,14 +439,6 @@ export const createFilterMockData = (db: DB): void => {
     latency_ms: 11,
     created_at: '',
   });
-  // Compliance: the gateway's deferred shadow stage -- always
-  // `shadow: true` today, never enforced, never the engine of a block (see
-  // AuditDecisionInsights.tsx's compliance block comment). All three rows
-  // below allow, same as any shadow-only stage: the verdict is advisory and
-  // cannot change the decision. Seeded here (not a new file) for the same
-  // reason CEL is seeded above -- compliance has no dedicated feature
-  // console of its own, so its rows live alongside the other shared-schema
-  // stages that piggyback on filter's decision events.
   seed(4 * min, {
     request_id: 'req-o7p8q9',
     decision: 'allow',
@@ -520,9 +463,6 @@ export const createFilterMockData = (db: DB): void => {
     latency_ms: 7,
     created_at: '',
   });
-  // Skipped: CheckCompliance RPC failed or timed out (fail-open) -- no
-  // verdict/score/model_version, same shape as consensus.ts's fail-open
-  // scenario above.
   seed(10 * min, {
     request_id: 'req-u4v5w6',
     decision: 'allow',
@@ -534,11 +474,6 @@ export const createFilterMockData = (db: DB): void => {
     created_at: '',
   });
 
-  // Gateway-level outcomes that carry no pipeline verdict. Seeded here with
-  // the other shared-schema rows that have no console of their own.
-  //
-  // Canceled: the caller disconnected before the pipeline finished, so the
-  // outcome is neither allow nor block (reason client_canceled).
   seed(2 * min + 30_000, {
     request_id: 'req-canceled-01',
     decision: 'canceled',
@@ -555,8 +490,6 @@ export const createFilterMockData = (db: DB): void => {
     latency_ms: 2210,
     created_at: '',
   });
-  // Pre-pipeline rejections: the gateway refused the request before any stage
-  // ran, so the controls ride on `rejection` instead of a stage sub-object.
   seed(1 * min + 30_000, {
     request_id: 'req-rejected-auth',
     decision: 'block',

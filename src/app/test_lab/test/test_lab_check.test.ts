@@ -14,7 +14,6 @@ import {
   toTestRun,
 } from '@/src/app/test_lab/domain/test_lab_check';
 
-// Helper: pretend the user pressed "Run" - BLANK_LAYERS starts pending.
 const startingLayers = () =>
   BLANK_LAYERS.map((l) => ({ ...l, decision: 'pending' as const }));
 
@@ -25,9 +24,6 @@ const baseResponse = (over: Partial<CheckResponse> = {}): CheckResponse => ({
   ...over,
 });
 
-// byId indexes applyLiveLayers' output by stage id so a test can assert on
-// one stage without depending on array position -- important once sandbox's
-// position shifts consensus/redactor depending on whether it renders.
 const byId = (layers: ReturnType<typeof applyLiveLayers>) =>
   Object.fromEntries(layers.map((l) => [l.id, l]));
 
@@ -39,8 +35,6 @@ describe('applyLiveLayers - reason-driven block attribution', () => {
     expect(out.filter.ruleId).toBeUndefined();
     expect(out.classifier.classifierLabel).toBeUndefined();
     expect(out.classifier.confidence).toBeUndefined();
-    // Neither consensus nor redactor sub-object is present on this minimal
-    // fixture -- both stay honestly "skip", never a fabricated allow.
     expect(out.consensus.decision).toBe('skip');
     expect(out.redactor.decision).toBe('skip');
   });
@@ -88,9 +82,6 @@ describe('applyLiveLayers - reason-driven block attribution', () => {
   });
 
   it('filter_suspicious_enforced blocks the filter layer with enforcement-nuance wording, rule id shown', () => {
-    // The user-reported bug: a suspicious verdict promoted to a
-    // block by vector enforcement must land on the FILTER chip, not read as
-    // an allow with the block unattributed anywhere.
     const out = byId(
       applyLiveLayers(
         startingLayers(),
@@ -110,9 +101,6 @@ describe('applyLiveLayers - reason-driven block attribution', () => {
   });
 
   it('filter blocks via legacy filter_rule_id when the structural sub-object is entirely absent', () => {
-    // Back-compat for older gateway builds: no `filter`
-    // sub-object at all, an arbitrary internal reason string, but
-    // filter_rule_id + decision=block is still authoritative.
     const out = byId(
       applyLiveLayers(
         startingLayers(),
@@ -152,12 +140,6 @@ describe('applyLiveLayers - reason-driven block attribution', () => {
   });
 
   it('classifier_protocol_error blocks the classifier layer (fail-closed, corrects the spec prose against stages.go)', () => {
-    // pact-gateway's classifierStage `default:` branch sets VerdictBlock for
-    // an unrecognised label ("fail closed so a silent classifier regression
-    // cannot wave bad traffic through") -- classifier_protocol_error is a
-    // real block reason, even though the task spec's prose listed it among
-    // non-block diagnostics. Trusting stages.go (the spec's own cited
-    // authority) over that one line of prose.
     const out = byId(
       applyLiveLayers(
         startingLayers(),
@@ -174,9 +156,6 @@ describe('applyLiveLayers - reason-driven block attribution', () => {
   });
 
   it('classifier_input_too_large blocks the classifier layer (fail-closed, no verdict); downstream stages skip', () => {
-    // pact-gateway's classifierStage.blockOversize halts with a block before
-    // the classifier produces any label, so there is no classifier
-    // sub-object to read: the reason alone attributes the block.
     const out = byId(
       applyLiveLayers(
         startingLayers(),
@@ -199,8 +178,6 @@ describe('applyLiveLayers - reason-driven block attribution', () => {
   });
 
   it('classifier_saturated blocks the classifier layer with the retry wording; downstream stages skip', () => {
-    // classifierStage.blockSaturated halts before any verdict exists, so the
-    // reason alone attributes the block.
     const out = byId(
       applyLiveLayers(
         startingLayers(),
@@ -251,9 +228,6 @@ describe('applyLiveLayers - reason-driven block attribution', () => {
   });
 
   it('consensus_enforced blocks the consensus layer; classifier stays allow with its own tag (the headline attribution bug)', () => {
-    // This is exactly the headline bug: a downstream block (here consensus)
-    // must not paint the classifier chip BLOCK just because the classifier
-    // responded with a label.
     const out = byId(
       applyLiveLayers(
         startingLayers(),
@@ -301,9 +275,6 @@ describe('applyLiveLayers - reason-driven block attribution', () => {
   });
 
   it('cel_rule_fired: unattributed block -- every stage renders its own natural (allow) state, none show block', () => {
-    // The CEL stage runs last, after every visualised stage, and is not
-    // itself visualised. A block here must not be force-attributed to any
-    // chip -- the Result node alone carries the block.
     const out = byId(
       applyLiveLayers(
         startingLayers(),
@@ -323,11 +294,6 @@ describe('applyLiveLayers - reason-driven block attribution', () => {
   });
 
   it('policy_tool_mitigation: observe/redact override neutralised the block -- filter reads allow despite a hostile verdict', () => {
-    // Observe/redact mode suppresses filterStage's own block branch
-    // (`&& !sc.observeOrRedact`), so a hostile verdict can co-exist with an
-    // overall allow decision. The older heuristic
-    // (`verdict === 'hostile' && !shadow => block`) would have painted this
-    // chip BLOCK; the reason-driven fix must not.
     const out = byId(
       applyLiveLayers(
         startingLayers(),
@@ -627,8 +593,6 @@ describe('applyLiveLayers - consensus/redactor/sandbox layer states', () => {
       { start: 0, end: 11 },
       { start: 76, end: 94 },
     ]);
-    // classifier/consensus skip since filter halted the pipeline, and never
-    // inherit the blocking stage's diagnostics.
     expect(out.classifier.causalSpans).toBeUndefined();
     expect(out.consensus.causalSpans).toBeUndefined();
   });
@@ -830,8 +794,6 @@ describe("parseCheckResponse - parse-don't-cast against the regenerated literal-
   });
 
   it('tolerates undefined optional sub-objects - only decision/latency_ms/request_id are required', () => {
-    // filter/redactor/classifier/external_refs/spotlight are all optional on
-    // the wire (a fast filter-only block never runs the classifier stage).
     expect(() => parseCheckResponse(validResponse())).not.toThrow();
   });
 });
@@ -894,9 +856,6 @@ describe('toTestRun - persisted failed runs', () => {
       baseRecord({ status: 'error', decision: '', error: 'timeout' })
     );
     expect(run.status).toBe('error');
-    // TestRun's 'error' branch has no `decision` property at all -- this
-    // guards against a regression that widens the type back to a plain
-    // optional field defaulting to an invalid cast.
     expect((run as { decision?: unknown }).decision).toBeUndefined();
   });
 

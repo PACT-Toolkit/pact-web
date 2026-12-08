@@ -15,7 +15,6 @@ interface BenchmarkAdaptiveStatusBadgeProps {
   status: string;
 }
 
-/** Status of an adaptive campaign; interrupted and failed ones stand out. */
 export const BenchmarkAdaptiveStatusBadge = ({
   status,
 }: BenchmarkAdaptiveStatusBadgeProps) => (

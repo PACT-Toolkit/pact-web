@@ -1,14 +1,9 @@
 import { formatTimestamp } from '@/src/lib/format_timestamp';
 
-// "Last used" formatter shared across the settings cards.
-
 const relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, {
   numeric: 'auto',
 });
 
-// "Last used yesterday" / "Last used 3 days ago" / "Last used Jan 5, 2026".
-// Switches to the absolute date once the relative phrasing stops being
-// useful (≥ 1 week ago).
 export const formatLastUsed = (when: Date | null): string => {
   if (!when) return 'Never used';
   const diffMs = when.getTime() - Date.now();

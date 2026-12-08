@@ -5,11 +5,6 @@ type Props = {
   reset: () => void;
 };
 
-// This file replaces the root layout entirely when the root layout itself
-// throws (Next.js global-error semantics), so it must render its own
-// <html>/<body> and stay self-contained: no Tailwind classes (globals.css
-// is not guaranteed to be loaded), no imports from app internals that
-// might themselves be the thing that broke. Inline styles only.
 const GlobalErrorPage = ({ error, reset }: Props) => (
   <html lang="en">
     <body

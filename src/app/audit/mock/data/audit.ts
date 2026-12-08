@@ -10,13 +10,6 @@ import { type AuthPayload } from '@/src/app/audit/domain/audit_auth_payload';
 import { type FilesPayload } from '@/src/app/audit/domain/audit_files_payload';
 import { MOCK_USER_ID } from '@/src/framework/helpers/environment';
 
-// Fixtures for the three audit topics that have no dedicated feature seeder
-// of their own -- pact.decisions is seeded by filter.ts and consensus.ts
-// instead, since that payload is what the filter and consensus consoles
-// both read. pact.policy is intentionally NOT seeded here: pact-audit
-// doesn't consume that topic yet and AuditWorkbench
-// documents selecting it as an honest empty result, not a bug -- seeding it
-// would contradict that documented behaviour.
 export const mockAuditEvent = (
   overrides: Partial<AuditAuditEventResponse>
 ): AuditAuditEventResponse => ({
@@ -29,10 +22,6 @@ export const mockAuditEvent = (
   ...overrides,
 });
 
-// db.auditAnnotations backs the decision-annotations proxy: POST /v1/audit/annotations
-// creates rows here, POST
-// /v1/audit/annotations/query reads them back. See audit.ts's mock handlers
-// for both.
 export const mockDecisionAnnotation = (
   overrides: Partial<AuditDecisionAnnotationResponse>
 ): AuditDecisionAnnotationResponse => ({
@@ -84,9 +73,6 @@ const buildFilesEvent = (
 
   return {
     topic: 'pact.files',
-    // pact.files' row-level eventId mirrors the dedup UUID (payload.event_id)
-    // rather than the semantic name -- event_type carries that instead, the
-    // same asymmetry documented in audit_files_payload.ts.
     eventId: payload.event_id ?? '',
     requestId,
     payloadJson: JSON.stringify({ ...payload, created_at: createdAt }),
@@ -122,7 +108,6 @@ export const createAuditMockData = (db: DB): void => {
     db.auditFilesEvents.create(buildFilesEvent(offsetMs, requestId, payload));
   };
 
-  // pact.auth -- covers every AUTH_EVENT_LABELS key at least once.
   seedAuth(3 * min, 'req-auth-a1', {
     event_id: 'login_started',
     user_id: MOCK_USER_ID,
@@ -173,8 +158,6 @@ export const createAuditMockData = (db: DB): void => {
     event_id: 'password_changed',
     user_id: MOCK_USER_ID,
   });
-  // The session-revocation pair, so pact-gateway's edge revocation
-  // set has a mock counterpart to observe in dev:mock's activity log.
   seedAuth(2 * hour + 30 * min, 'req-auth-h8', {
     event_id: 'session_revoked',
     user_id: MOCK_USER_ID,
@@ -185,11 +168,6 @@ export const createAuditMockData = (db: DB): void => {
     user_id: MOCK_USER_ID,
     except_session_id: 'sess-9f2c1e4a',
   });
-  // Method is closed to "password" | "oauth" on the wire (pact-auth's
-  // producer.go / this schema's method enum -- passkey/WebAuthn sign-in
-  // does not publish a pact.auth event today), so this second
-  // login_succeeded variant demonstrates the oauth method instead of the
-  // password one above.
   seedAuth(3 * hour + 7 * min, 'req-auth-g7', {
     event_id: 'login_succeeded',
     user_id: MOCK_USER_ID,
@@ -197,7 +175,6 @@ export const createAuditMockData = (db: DB): void => {
     provider: 'google',
   });
 
-  // pact.account -- covers every ACCOUNT_EVENT_LABELS key at least once.
   seedAccount(11 * min, 'req-acct-a1', {
     event_id: 'profile_updated',
     user_id: MOCK_USER_ID,
@@ -225,7 +202,6 @@ export const createAuditMockData = (db: DB): void => {
     user_id: MOCK_USER_ID,
   });
 
-  // pact.files -- covers every FILES_EVENT_LABELS key at least once.
   seedFiles(7 * min, 'req-files-a1', {
     event_id: uuidv4(),
     event_type: 'file_ready',
@@ -269,18 +245,6 @@ export const createAuditMockData = (db: DB): void => {
   });
 };
 
-// The decision-annotations flag needs to survive a real page reload
-// to be a meaningful E2E check, but `db` itself cannot -- it's a plain
-// module-scope object re-created from these seeders every time this module
-// re-evaluates, which happens on every full navigation in the browser (the
-// Node-side MSW instance behind instrumentation.ts is a *different*,
-// SSR-only db that client-side orval/SWR fetches never reach). The
-// annotations mock handlers (mock/handlers/audit.ts) only ever read/write
-// through db.auditAnnotations -- this module-private localStorage mirror
-// exists solely so createDecisionAnnotationsMockData can put the durable
-// rows back after a reload re-seeds `db` from zero. It is not read anywhere
-// else and has no bearing on the real gateway, which persists annotations
-// in pact-audit's own store instead of browser storage.
 const DECISION_ANNOTATION_STORAGE_KEY =
   'pact-mock-decision-annotation-request-ids';
 
@@ -291,16 +255,10 @@ const readPersistedDecisionAnnotationRequestIds = (): string[] => {
 
     return raw ? (JSON.parse(raw) as string[]) : [];
   } catch {
-    // Private-browsing/quota-exceeded/corrupt-JSON edge cases -- losing
-    // reload-persistence in the mock demo is harmless, so fail open to "no
-    // flags yet" rather than throwing.
     return [];
   }
 };
 
-// Called by mock/handlers/audit.ts's annotateDecision handler right after it
-// creates a new db.auditAnnotations row, so the flag can be re-applied
-// after the next reseed.
 export const persistDecisionAnnotationRequestId = (requestId: string): void => {
   if (typeof window === 'undefined') return;
   try {
@@ -310,16 +268,9 @@ export const persistDecisionAnnotationRequestId = (requestId: string): void => {
       DECISION_ANNOTATION_STORAGE_KEY,
       JSON.stringify([...ids])
     );
-  } catch {
-    // Same fail-open reasoning as the read side above.
-  }
+  } catch {}
 };
 
-// The counterpart to persistDecisionAnnotationRequestId, called by
-// mock/handlers/audit.ts's removeDecisionAnnotation handler right after it
-// deletes the matching db.auditAnnotations row, so the un-flag also
-// survives the next reseed rather than the annotation silently reappearing
-// on reload.
 export const removeDecisionAnnotationRequestId = (requestId: string): void => {
   if (typeof window === 'undefined') return;
   try {
@@ -329,16 +280,9 @@ export const removeDecisionAnnotationRequestId = (requestId: string): void => {
       DECISION_ANNOTATION_STORAGE_KEY,
       JSON.stringify([...ids])
     );
-  } catch {
-    // Same fail-open reasoning as the read side above.
-  }
+  } catch {}
 };
 
-// Called once from dbFactory.ts after createAuditMockData has run, so
-// db.auditAnnotations starts a fresh dev:mock session with every annotation
-// a previous session created still in place. Idempotent against
-// createAuditMockData/handler-created rows -- skips a requestId that
-// already has a matching db.auditAnnotations row instead of duplicating it.
 export const createDecisionAnnotationsMockData = (db: DB): void => {
   for (const requestId of readPersistedDecisionAnnotationRequestIds()) {
     const exists = db.auditAnnotations.findFirst(

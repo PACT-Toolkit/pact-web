@@ -9,9 +9,6 @@ vi.mock('@/src/framework/auth/pact_auth/client', () => ({
   getPactAuthClient: vi.fn(),
 }));
 
-// The route reads the challenge token via next/headers' cookies() (request
-// context) through getMfaToken() - see mfa/verify/route.test.ts for the
-// same pattern.
 let cookieJar = new Map<string, string>();
 vi.mock('next/headers', () => ({
   cookies: () =>

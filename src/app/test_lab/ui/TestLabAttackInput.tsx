@@ -37,8 +37,6 @@ export const TestLabAttackInput = ({
   status: RunStatus;
   onRun: () => void;
   onFileSelect: (text: string, type: string) => void;
-  // Size message for a run the gateway refused with a 413, shown next to
-  // the Run Test button like the other check consoles.
   inputTooLargeMessage?: string | null;
 }) => {
   const fileRef = useRef<HTMLInputElement>(null);

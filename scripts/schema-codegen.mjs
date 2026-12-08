@@ -1,21 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Kafka Topic Schema Codegen (json-schema-to-typescript)
- *
- * Generates TypeScript types from every vendored Kafka topic JSON Schema
- * under schema/pact-{topic} (mirrored from pact-contracts via
- * `pnpm api:update`) into src/__codegen__/schema/pact-{topic}.
- *
- * pact.decisions also vendors a non-schema benign-label vocabulary
- * (schema/pact-decisions/benign_labels.json) alongside its JSON
- * Schema. That file isn't a JSON Schema, so it's a straight read-and-emit
- * rather than a json-schema-to-typescript compile, and only pact.decisions
- * carries it today.
- *
- * Usage: node scripts/schema-codegen.mjs
- */
-
 import { execSync } from 'child_process';
 import { mkdir, readFile, writeFile } from 'fs/promises';
 import { dirname, join } from 'path';
@@ -29,10 +13,6 @@ const OUTPUT_ROOT = join(ROOT, 'src/__codegen__/schema');
 
 const run = (cmd) => execSync(cmd, { stdio: 'inherit', cwd: ROOT });
 
-// Every vendored Kafka topic schema this script compiles. `topicName` feeds
-// json-schema-to-typescript as a fallback root-interface name, but each
-// schema's own `title` (e.g. "pact.decisions") wins whenever present -- see
-// the compile() call below.
 const TOPICS = [
   {
     schemaDir: 'pact-decisions',

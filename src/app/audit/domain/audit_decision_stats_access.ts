@@ -7,20 +7,6 @@ import {
 } from '@/src/__codegen__/rest/audit';
 import { isForbiddenError } from '@/src/framework/http';
 
-/**
- * SWR polling config for GET /v1/audit/stats, shared by both consumers so
- * neither keeps hammering a permanently forbidden endpoint:
- *
- * - `refreshInterval` is conditional on the latest resolved response -- once
- *   a 403 is seen, it returns 0 (disabled) instead of `intervalMs`. This is
- *   the mechanism that actually stops polling here, since the fetcher never
- *   throws on a 403 (see isForbiddenError in src/framework/http).
- * - `onErrorRetry` bails out on a 403 too, replicating SWR's default
- *   config-driven backoff (see swr's internal onErrorRetry) for every other
- *   thrown error. This is defensive: it only matters if the fetcher's
- *   throw-on-error behaviour changes later, or a network-level wrapper
- *   rethrows a 403 as an exception.
- */
 export const decisionStatsPollingConfig = (
   intervalMs: number
 ): Pick<
@@ -43,15 +29,6 @@ export const decisionStatsPollingConfig = (
   },
 });
 
-// GET /v1/audit/stats is now served from pact-gateway's generated per-tag
-// OpenAPI slice, which has no `required:` markers -- every field
-// on AuditQueryDecisionStatsResponse and its sub-objects is optional, even
-// though pact-gateway's DTOs never actually omit them. Both consumers
-// (useDashboardPipelineStats, useFilterDecisionStats) want a fully-populated
-// shape so their widgets don't need optional-chaining sprinkled through
-// render code, so the "every rate is a number, every array is present"
-// normalization lives here once, rather than as two separately hand-kept
-// EMPTY_STATS-shaped literals that would have to change together.
 export type DecisionStatsLabelCount = Required<AuditDecisionStatsLabelCount>;
 
 export interface DecisionStatsFilter {
@@ -82,8 +59,6 @@ export interface DecisionStatsRedactor {
 
 export interface DecisionStatsSummary {
   total: number;
-  // Decisions the caller abandoned before a verdict: counted in total, but
-  // neither allowed nor blocked.
   canceled: number;
   latest_at_unix: number;
   filter: DecisionStatsFilter;
@@ -128,13 +103,6 @@ export const EMPTY_DECISION_STATS: DecisionStatsSummary = {
   },
 };
 
-/**
- * Fills in every optional field of a GET /v1/audit/stats response with the
- * same zero-value defaults pact-gateway's DTOs already guarantee at runtime,
- * so callers get a fully-required DecisionStatsSummary regardless of what
- * the generated (all-optional) response type claims. Pass `undefined` for
- * the no-data-yet / non-200 case to get EMPTY_DECISION_STATS back.
- */
 export const normalizeDecisionStats = (
   response: AuditQueryDecisionStatsResponse | undefined
 ): DecisionStatsSummary => {

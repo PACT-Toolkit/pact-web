@@ -68,9 +68,7 @@ export const AuthForgotPasswordForm = ({ className, ...props }: Props) => {
     setServerError(null);
     try {
       await forgotMutation.trigger({ email: data.email });
-    } catch {
-      // handled in onError
-    }
+    } catch {}
   };
 
   if (submitted) {

@@ -16,12 +16,6 @@ const renderWorkbench = () =>
     ) as ReactNode
   );
 
-// PaginationFooter's emptyText and the inline "Loading activity..."
-// message both key off an empty events list, which is true both mid-fetch
-// (before the first page has arrived) and once a genuinely empty result has
-// settled. Before this fix, AuditWorkbench passed emptyText unconditionally,
-// so "Loading activity..." and "No matching rows" rendered together on
-// every initial load. These two states must stay mutually exclusive.
 describe('AuditWorkbench loading vs. empty state', () => {
   it('shows the loading message and withholds the empty-footer text while the fetch is in flight', async () => {
     server.use(

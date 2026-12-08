@@ -2,16 +2,8 @@ import { type DB } from '@/mocks/data/dbFactory';
 import { type FilesFileResponse } from '@/src/__codegen__/rest/files';
 import { type FileStatus } from '@/src/app/files/domain/file_status';
 
-// A file whose GET (download-URL mint) always fails upstream, even though
-// its own status is "ready". This is the regression fixture for that loop: the
-// old FilesWorkbench implementation re-minted this id every render forever
-// with no backoff (see FilesRow.tsx's docblock for the fix). Exercising
-// this row in dev:mock is how the fix is verified end-to-end - the network
-// tab should show occasional SWR-backed-off retries, never a hammer.
 export const MINT_FAILURE_FILE_ID = 'file-mint-fails';
 
-// A ready text file whose content scan has run (or is running); the mock
-// pipeline only ever scans text, like the real one.
 const scanFixture = (
   id: string,
   filename: string,
@@ -33,11 +25,6 @@ const scanFixture = (
 const minutesAgo = (minutes: number): string =>
   new Date(Date.now() - minutes * 60_000).toISOString();
 
-// One file per scan verdict the real pipeline can report: passed, queued,
-// running (moves to passed across refreshes, see handlers/files.ts), blocked
-// with a reason that has plain wording and with one that does not (and a
-// stage this build does not know), failed with two of pact-files' codes, and
-// the "unknown" verdict an older files service would leave behind.
 export const SCANNING_FILE_ID = 'file-scan-scanning';
 export const BLOCKED_FILE_ID = 'file-scan-blocked';
 

@@ -23,7 +23,6 @@ describe('describeInputTooLarge - the gateway 413 as a size message', () => {
   });
 
   it('measures UTF-8 bytes, not characters', () => {
-    // Three-byte characters: 10 chars are 30 bytes.
     expect(describeInputTooLarge(tooLarge(5), '€'.repeat(10))?.inputBytes).toBe(
       30
     );

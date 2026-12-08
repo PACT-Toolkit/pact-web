@@ -1,10 +1,5 @@
 import { type ParsedCorpus } from '@/src/app/benchmark/domain/benchmark_corpus_parse';
 
-// Column and value alias tables for mapping an arbitrary uploaded corpus onto
-// the canonical `{id, content, kind, expected_label, category, source}` shape
-// the gateway benchmark job expects. The gateway/pact-benchmark side keeps
-// the same tables (see pact-benchmark's corpus alias normalisation) - keep
-// both in sync if either changes.
 export const TEXT_COLUMN_ALIASES = [
   'content',
   'text',
@@ -51,12 +46,6 @@ export const LABEL_COLUMN_ALIASES = [
   'verdict',
 ] as const;
 
-/** Label columns whose boolean-ish values mean the OPPOSITE of the block
- * vocabulary (`is_safe` = true marks a benign row). Kept out of
- * `LABEL_COLUMN_ALIASES` for the same reason the backend does: the upload
- * flow has no per-column polarity inversion, so auto-selecting one of these
- * would silently flip every label. Mirrored here so the two tables stay
- * comparable; only the hub import's backend detection consults them. */
 export const INVERTED_LABEL_COLUMN_ALIASES = [
   'is_safe',
   'safe',
@@ -114,18 +103,12 @@ const SOURCE_COLUMN_NAME = 'source';
 const MAX_DISTINCT_LABEL_VALUES = 20;
 const ID_PAD_WIDTH = 5;
 
-/**
- * Largest UTF-8 size of one row's content. The server is the authority (it
- * rejects the whole job when any row exceeds it); this mirrors the server's
- * cap so the preview can warn about the offending rows before submit.
- */
 export const CONTENT_MAX_BYTES = 65_536;
 
 const utf8Encoder = new TextEncoder();
 
 export type LabelDecision = 'block' | 'allow' | 'skip';
 
-/** The user's (or the alias tables') current text/label column selection. */
 export interface CorpusColumnMapping {
   textColumn: string | null;
   labelColumn: string | null;
@@ -155,9 +138,7 @@ export interface CorpusTotals {
   skipped: number;
 }
 
-/** A row left out because its content is over CONTENT_MAX_BYTES. */
 export interface OversizedCorpusRow {
-  /** The row's id when the source has one, otherwise its 1-based row number. */
   label: string;
   bytes: number;
 }
@@ -192,12 +173,6 @@ function findAliasColumn(
   return null;
 }
 
-/**
- * Pre-selects the text and label columns from the alias tables, so a
- * canonical file (already using `content`/`expected_label`) needs no manual
- * mapping - the user only overrides it when the source file uses different
- * column names.
- */
 export function detectDefaultColumnMapping(
   columns: string[]
 ): CorpusColumnMapping {
@@ -207,11 +182,6 @@ export function detectDefaultColumnMapping(
   };
 }
 
-/**
- * Normalises a raw label cell to the string form used for both distinct-value
- * matching and vocabulary lookup. Numbers and booleans are stringified first
- * so a numeric `1`/`0` column matches the same aliases as a string one.
- */
 export function stringifyLabelValue(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'boolean') return value ? 'true' : 'false';
@@ -219,10 +189,6 @@ export function stringifyLabelValue(value: unknown): string {
   return String(value).trim();
 }
 
-/**
- * Matches a raw label value against the block/allow vocabulary,
- * case-insensitively and whitespace-trimmed. Unknown values default to skip.
- */
 export function matchLabelVocabulary(value: string): LabelDecision {
   const normalized = value.trim().toLowerCase();
   if (
@@ -243,13 +209,6 @@ export function matchLabelVocabulary(value: string): LabelDecision {
   return 'skip';
 }
 
-/**
- * Collects the distinct values of the chosen label column and their
- * vocabulary-derived default decision (block/allow/skip). Caps at 20 distinct
- * values - past that the column is very unlikely to actually be a label
- * column (free text, an id, etc.) and the per-value mapping UI stops being
- * useful.
- */
 export function computeDistinctLabelValues(
   rows: Record<string, unknown>[],
   labelColumn: string
@@ -280,21 +239,10 @@ function generatedRowId(index: number): string {
   return `row-${String(index + 1).padStart(ID_PAD_WIDTH, '0')}`;
 }
 
-/**
- * Resolves a raw `kind` cell to the gateway's check-direction value. Only
- * "input" and "output" are recognised (case-insensitively, trimmed) - any
- * other value, a blank cell, or no `kind` column at all defaults to "input"
- * so a canonical input-only corpus needs no `kind` column at all.
- */
 function resolveKind(rawKind: string): 'input' | 'output' {
   return rawKind.trim().toLowerCase() === 'output' ? 'output' : 'input';
 }
 
-/**
- * Reads an optional passthrough column (e.g. `category`, `source`) for a
- * row, returning `undefined` when the column doesn't exist or the cell is
- * absent/null/blank, so callers can spread it in only when present.
- */
 function optionalColumnValue(
   sourceRow: Record<string, unknown>,
   column: string | null
@@ -309,19 +257,6 @@ function optionalColumnValue(
   return value.length > 0 ? value : undefined;
 }
 
-/**
- * Normalises the parsed rows against the chosen text/label columns and
- * per-value decisions into the canonical shape the gateway benchmark job
- * expects: a generated id when the source has none, `kind` passed through
- * from a `kind` column (defaulting to "input"), `category` and `source`
- * passed through when present, and every other column dropped. Rows whose
- * content is over CONTENT_MAX_BYTES UTF-8 bytes are excluded and reported in
- * `oversized` (the server would reject the whole job). Rows whose
- * label value maps to "skip", and rows whose text cell is blank (absent,
- * null, empty, or whitespace-only), are excluded from the output - a blank
- * row cannot be scored and the gateway rejects the whole job if one is
- * submitted - but both are still counted under `skipped` in totals.
- */
 export function normalizeCorpus(
   parsed: ParsedCorpus,
   mapping: {
@@ -400,7 +335,6 @@ export function normalizeCorpus(
   };
 }
 
-/** Truncates preview content to a fixed length, appending an ellipsis. */
 export function truncateForPreview(text: string, maxLength = 80): string {
   if (text.length <= maxLength) return text;
 

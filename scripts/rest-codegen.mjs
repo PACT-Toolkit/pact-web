@@ -1,13 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * REST API Codegen Script (Orval)
- *
- * Converts Swagger 2.0 specs to OpenAPI 3.x and generates SWR hooks using Orval.
- *
- * Usage: node scripts/rest-codegen.mjs
- */
-
 import { execSync } from 'child_process';
 import { existsSync } from 'fs';
 import { readdir, mkdir, rm, writeFile, readFile } from 'fs/promises';
@@ -23,17 +15,11 @@ const TEMP_DIR = join(ROOT, '.rest-codegen-temp');
 
 const run = (cmd) => execSync(cmd, { stdio: 'inherit', cwd: ROOT });
 
-/**
- * Clean and recreate a directory
- */
 const cleanDir = async (dir) => {
   if (existsSync(dir)) await rm(dir, { recursive: true });
   await mkdir(dir, { recursive: true });
 };
 
-/**
- * Convert Swagger 2.0 to OpenAPI 3.x for a service
- */
 const convertToOpenApi = (serviceName) => {
   const swaggerPath = join(SCHEMA_DIR, serviceName, 'swagger.yaml');
   const openApiPath = join(TEMP_DIR, `${serviceName}.openapi.yaml`);
@@ -45,15 +31,6 @@ const convertToOpenApi = (serviceName) => {
   return openApiPath;
 };
 
-/**
- * Resolve sub-property $ref values that orval cannot handle.
- *
- * Swagger specs sometimes use $ref pointers into nested properties, e.g.
- * `$ref: "#/components/schemas/Application/properties/nickname"`.
- * swagger2openapi preserves these, but orval generates imports for type files
- * that don't exist (e.g. `./nickname`). This function inlines those references
- * by looking up the target property schema and replacing the $ref.
- */
 const normalizeSubPropertyRefs = async (openApiPath) => {
   const content = await readFile(openApiPath, 'utf-8');
 
@@ -80,18 +57,6 @@ const normalizeSubPropertyRefs = async (openApiPath) => {
   await writeFile(openApiPath, resolvedLines.join('\n'));
 };
 
-/**
- * Strip a leading path prefix from every path key in the converted OpenAPI doc.
- *
- * Gateway-owned per-tag slices (the gateway emits one OpenAPI document per tag)
- * expose the real gateway routes, e.g. `/v1/benchmark/runs`, but pact-web reaches
- * them through Next.js proxy routes mounted at `/api/pact/{service}/v1/...` (the
- * `baseUrl` override). Without stripping, the generated client would hit
- * `/api/pact/benchmark/v1` + `/v1/benchmark/runs` = a doubled, broken path.
- * Removing the `/v1/benchmark` prefix here leaves `/runs`, which `baseUrl`
- * prepends to the correct proxy path. Service-owned specs set no prefix and are
- * left untouched.
- */
 const stripPathPrefix = async (openApiPath, prefix) => {
   if (!prefix) return;
 
@@ -103,7 +68,6 @@ const stripPathPrefix = async (openApiPath, prefix) => {
     const trimmed = line.trimStart();
     const indent = line.length - trimmed.length;
 
-    // Top-level keys delimit sections; `paths:` opens the block we rewrite.
     if (indent === 0 && trimmed.length > 0) {
       inPaths = trimmed === 'paths:';
 
@@ -111,9 +75,6 @@ const stripPathPrefix = async (openApiPath, prefix) => {
     }
     if (!inPaths) return line;
 
-    // Path-item keys are the route strings under `paths:` - a `/`-leading,
-    // space-free key ending in `:` (optionally quoted), e.g.
-    // `  /v1/benchmark/jobs/{id}:`. Nested $ref/description lines never match.
     const match = line.match(/^(\s+)('|"|)(\/[^'"\s]*)\2:\s*$/);
     if (!match) return line;
 
@@ -128,9 +89,6 @@ const stripPathPrefix = async (openApiPath, prefix) => {
   await writeFile(openApiPath, rewritten.join('\n'));
 };
 
-/**
- * Find a property's schema definition within the YAML lines.
- */
 const findPropertySchema = (lines, schemaName, propName) => {
   let inSchemas = false;
   let inTargetSchema = false;
@@ -190,18 +148,6 @@ const findPropertySchema = (lines, schemaName, propName) => {
   return result.length > 0 ? result : null;
 };
 
-/**
- * Read the optional services.config.json next to a service's swagger
- * for codegen overrides:
- *   - baseUrl: client URL prefix. Some services live behind
- *     /api/pact/{name} (the default Next.js proxy) and some at a
- *     /{name-prefix} on the gateway directly. When absent we keep the
- *     historical default `/api/pact/{name}` so existing services work.
- *   - stripPathPrefix: a leading path segment removed from every route
- *     before codegen. Gateway per-tag slices carry the real gateway
- *     routes (e.g. /v1/benchmark/runs); stripping /v1/benchmark leaves
- *     /runs so baseUrl resolves to the proxy path. See stripPathPrefix().
- */
 const readServiceOverrides = async (serviceName) => {
   const configPath = join(SCHEMA_DIR, serviceName, 'services.config.json');
   if (!existsSync(configPath)) return {};
@@ -212,9 +158,6 @@ const readServiceOverrides = async (serviceName) => {
   }
 };
 
-/**
- * Generate Orval config dynamically for discovered services
- */
 const generateOrvalConfig = async (services) => {
   const overrides = await Promise.all(services.map(readServiceOverrides));
   const configs = services
@@ -257,26 +200,9 @@ ${configs}
   const configPath = join(ROOT, 'orval.config.ts');
   await writeFile(configPath, configContent);
 
-  // The template above always quotes object keys, but the repo's prettier
-  // config uses `quoteProps: "as-needed"` and drops quotes from valid
-  // identifiers. Format with the project's own prettier so the committed
-  // file matches what `pnpm prettier:check` expects, keeping the tree clean
-  // across repeated codegen runs.
   run(`pnpm exec prettier --write "${configPath}"`);
 };
 
-/**
- * Emit the shared custom fetch used by every generated client (wired in as
- * the orval `override.mutator` above).
- *
- * It lives inside src/__codegen__/rest so the ESLint boundary rule that
- * makes __codegen__ a leaf (generated code never imports app code) keeps
- * holding -- which is why it is emitted here instead of being a
- * hand-maintained module under src/lib.
- *
- * Must exist before `pnpm exec orval` runs: orval reads the mutator file to
- * type each operation's request options (SecondParameter<typeof customFetch>).
- */
 const generateCustomFetch = async () => {
   const content = `/**
  * Auto-generated shared fetch for every orval-generated client (wired in as
@@ -343,9 +269,6 @@ export const customFetch = async <T>(
   await writeFile(join(OUTPUT_DIR, 'custom_fetch.ts'), content);
 };
 
-/**
- * Generate barrel index file for a service
- */
 const generateIndexFile = async (serviceName) => {
   const dir = join(OUTPUT_DIR, serviceName);
   const indexContent = `/**
@@ -361,15 +284,9 @@ export * from './types';
   await writeFile(join(dir, 'index.ts'), indexContent);
 };
 
-/**
- * Convert kebab-case to camelCase for namespace exports
- */
 const toCamelCase = (str) =>
   str.replace(/-([a-z])/g, (_, char) => char.toUpperCase());
 
-/**
- * Generate top-level index file
- */
 const generateTopLevelIndex = async (services) => {
   const exports = services
     .map((s) => `export * as ${toCamelCase(s)} from './${s}';`)

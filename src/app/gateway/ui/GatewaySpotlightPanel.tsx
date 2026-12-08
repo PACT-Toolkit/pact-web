@@ -19,12 +19,6 @@ import {
 } from '@/src/components/ui/card';
 import { checkRequestFailed } from '@/src/framework/decisions/check_request_failed';
 
-// Ad-hoc spotlighting probe: shows how fetched/RAG/tool
-// content gets marker-wrapped before LLM injection. Sourced live from POST
-// /v1/check's spotlight response -- populated on the allow path only (the
-// swagger contract), so this probe always uses benign content. No config
-// gate exists for this section (spotlightFormat is a marker-style choice,
-// not an enabled/disabled toggle); the current format is shown for context.
 export const GatewaySpotlightPanel = () => {
   const { config, isLoading: configLoading } = useGatewayConfig();
   const { trigger: runCheck, data, error, isMutating } = useCheckContent();

@@ -1,35 +1,3 @@
-// Mock-mode simulation for the /gateway console. This is the shared source
-// of truth for two things:
-//
-//   1. GET /v1/config's stateful response (owned by this module's
-//      mockGatewayConfig instantiator + createGatewayConfigMockData seeder,
-//      read/written by src/app/gateway/mock/handlers/gateway.ts via
-//      db.gatewayConfig). Stateful (not a plain constant) since the
-//      PATCH /v1/config/enforcement needs a session-scoped value to mutate
-//      -- see dbFactory.ts's singleton-entity convention.
-//   2. The sandbox/diagnostics/spotlight simulation logic the shared /v1/check
-//      handler (src/app/test_lab/mock/handlers/test_lab.ts) calls into --
-//      same pattern as that handler already importing
-//      redactor/mock/data/redactor.ts's runRedactor. There is exactly one
-//      MSW handler for POST /v1/check in this app (every console -- Test
-//      Lab, Classifier, Redactor -- probes through it), so a feature that
-//      needs /v1/check to grow a new response field extends that shared
-//      handler's mock data rather than registering a second, competing
-//      handler for the same route.
-//
-// The seeded config intentionally sets sandboxEnabled: true and
-// diagnosticsEnabled: true so the mock demo can show a live hostile
-// external_ref verdict and a causal-span BLOCK example without any manual
-// setup step -- real dev deployments default SANDBOX_ENABLED to false (see
-// pact-gateway internal/app/config.go), which is exactly the state
-// GatewaySandboxPanel's/GatewayDiagnosticsPanel's disabled-state branches
-// render. use_gateway_config.test.tsx exercises that branch via an MSW
-// override (Playwright has no per-test handler override mechanism in this
-// repo -- see that test file's docblock).
-//
-// complianceShadowEnabled: true similarly seeds the "on" state
-// for the demo -- real dev deployments default PACT_COMPLIANCE_SHADOW_ENABLED
-// to false, same as sandbox/diagnostics above.
 import { type DB } from '@/mocks/data/dbFactory';
 import {
   type CheckCausalSpanInfo,
@@ -59,14 +27,9 @@ export const mockGatewayConfig = (
   ...overrides,
 });
 
-// createGatewayConfigMockData seeds the single db.gatewayConfig row this
-// session reads and (via PATCH /v1/config/enforcement) mutates. Singleton
-// entity -- exactly one row, same convention as db.accountProfile.
 export const createGatewayConfigMockData = (db: DB): void => {
   db.gatewayConfig.create({});
 };
-
-// ─── sandbox simulation ───────────────────────────────────────────────────
 
 const hostOf = (url: string): string => {
   try {
@@ -87,10 +50,6 @@ const refVerdict = (url: string): CheckExternalRefInfo['verdict'] => {
   return 'clean';
 };
 
-// runSandboxProbe simulates pact-gateway's sandbox re-scan stage. Returns
-// undefined when the sandbox didn't run (mirrors the real gateway: the
-// external_refs response field is only populated when SandboxEnabled is
-// true and the request declared external_refs).
 export function runSandboxProbe(
   refs: CheckExternalRef[] | undefined,
   sandboxEnabled: boolean
@@ -127,21 +86,10 @@ export function runSandboxProbe(
 export const sandboxBlocked = (info: CheckExternalRefsInfo | undefined) =>
   Boolean(info && (info.blocked ?? 0) > 0);
 
-// ─── spotlight simulation ─────────────────────────────────────────────────
-
 const SPOTLIGHT_FORMATS: ReadonlySet<string> = new Set(
   Object.values(CheckSpotlightInfoFormat)
 );
 
-// gatewayConfig.spotlightFormat (this mock handler's only caller passes it
-// through here) is a plain string on the wire -- schema/config's swagger
-// slice doesn't `enum:`-tag SpotlightFormat the way it tags
-// check.CheckResponse's fields, so it isn't statically guaranteed to be one
-// of the three values check.CheckResponse.spotlight.format actually allows.
-// Every mock response this handler emits is validated client-side by
-// parseCheckResponse (test_lab_check.ts), so an out-of-set value here would
-// throw in dev:mock, not just mistype a field -- fall back to 'delim' rather
-// than propagate whatever the config seed happened to contain.
 const toSpotlightFormat = (format: string): CheckSpotlightInfoFormat =>
   SPOTLIGHT_FORMATS.has(format)
     ? (format as CheckSpotlightInfoFormat)
@@ -160,9 +108,6 @@ const wrapChunk = (
   return `>>> SOURCE:${source} TRUST:${trust} >>>\n${content}\n<<< END <<<`;
 };
 
-// runSpotlightProbe simulates pact-gateway's spotlight-wrapping stage.
-// Populated on the allow path only (swagger docblock) -- callers only invoke
-// this when the overall decision is "allow".
 export function runSpotlightProbe(
   chunks: CheckSpotlightChunk[] | undefined,
   format: string
@@ -187,13 +132,6 @@ export function runSpotlightProbe(
   };
 }
 
-// ─── diagnostics simulation ───────────────────────────────────────────────
-
-// computeCausalSpans locates the byte offset of the pattern that caused a
-// block, so the diagnostics panel can highlight the exact substring the
-// causal-diagnostic harness replayed. Returns undefined when diagnostics is
-// disabled or the request wasn't blocked -- matches pact-gateway's real
-// behavior ("runs counterfactual span-replay on every block decision").
 export function computeCausalSpans(
   content: string,
   matchedPattern: RegExp | undefined,

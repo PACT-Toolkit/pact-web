@@ -6,14 +6,6 @@ import {
   type DecisionPayload,
 } from '@/src/lib/decisions/decision_payload';
 
-// Mock-side stand-in for what the gateway stamps onto every pact.decisions
-// event: the executed stage list, per-stage duration, the static per-stage
-// compliance controls and the loaded rule pack. The four decision seeders
-// (filter, consensus, redactor, classifier) build payloads without these
-// fields; enriching them in ONE pass after all four have run keeps this
-// knowledge in a single place instead of repeating it in every scenario.
-
-// The gateway's full stage vocabulary in execution order.
 const STAGE_ORDER = [
   'policy',
   'filter',
@@ -28,8 +20,6 @@ const STAGE_ORDER = [
 
 type StageName = (typeof STAGE_ORDER)[number];
 
-// `engine` (the blocker) to the stage that produced it. `gateway` is a
-// pre-pipeline rejection: no stage ran, so no stage list is stamped.
 const ENGINE_STAGE: Partial<Record<string, StageName>> = {
   policy: 'policy',
   filter: 'filter',
@@ -43,7 +33,6 @@ const ENGINE_STAGE: Partial<Record<string, StageName>> = {
 const OWASP = 'owasp_llm_top10';
 const AI_ACT = 'eu_ai_act_art15';
 
-// The gateway's static per-stage control table.
 const FILTER_CONTROLS: ControlRef[] = [
   { framework: OWASP, id: 'LLM01' },
   { framework: AI_ACT, id: 'cybersecurity' },
@@ -69,9 +58,6 @@ const SANDBOX_CONTROLS: ControlRef[] = [
   { framework: AI_ACT, id: 'cybersecurity' },
 ];
 
-// Typical stage cost in ms; a small request-id derived relative jitter keeps
-// rows from all showing identical timings. The redactor sits under 1 ms so
-// the sub-millisecond path (`duration_us` below 1000) shows up in dev:mock.
 const BASE_DURATION_MS = {
   policy: 1,
   filter: 3,
@@ -86,7 +72,6 @@ const BASE_DURATION_MS = {
 const JITTER_STEPS = 7;
 const MAX_RELATIVE_JITTER = 0.5;
 
-// Stable per-request multiplier in [1, 1 + MAX_RELATIVE_JITTER).
 const jitterFactor = (seed: string): number =>
   1 +
   (([...seed].reduce((sum, char) => sum + char.charCodeAt(0), 0) %
@@ -106,8 +91,6 @@ const withStageFields = <
   seed: string,
   controls?: ControlRef[]
 ): T & { controls?: ControlRef[] } => {
-  // Mirror the gateway: `duration_us` is the primary value, `duration_ms` is
-  // its whole-millisecond floor and is omitted when that floor is 0.
   const durationUs =
     sub.duration_us ??
     Math.round(
@@ -127,8 +110,6 @@ const withStageFields = <
 };
 
 const executedStages = (payload: DecisionPayload): StageName[] | undefined => {
-  // A canceled request or a pre-pipeline rejection stopped before (or without)
-  // a verdict: the gateway stamps no executed-stage list for it.
   if (payload.decision === 'canceled' || payload.rejection !== undefined) {
     return undefined;
   }
@@ -157,8 +138,6 @@ const executedStages = (payload: DecisionPayload): StageName[] | undefined => {
 
   if (payload.decision !== 'block') return [...STAGE_ORDER];
 
-  // A block ends the pipeline at the blocking stage; a stage with a
-  // sub-object past it (fixtures are hand-written) still counts as run.
   const stop = Math.max(
     STAGE_ORDER.indexOf(engineStage as StageName),
     lastPresent
@@ -242,8 +221,6 @@ export const enrichDecisionPayload = (
   return out;
 };
 
-// Called from dbFactory.ts after the last decisions seeder, so every seeded
-// pact.decisions row (all four seeders) carries the gateway-stamped fields.
 export const createDecisionEnrichmentMockData = (db: DB): void => {
   for (const event of db.decisions.getAll()) {
     const payload = parseDecisionPayload(event.payloadJson ?? '');

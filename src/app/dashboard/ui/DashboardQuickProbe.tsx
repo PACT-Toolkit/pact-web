@@ -28,14 +28,9 @@ import { TRAFFIC_SOURCE_TEST_LAB } from '@/src/lib/decisions/traffic_source';
 
 type ProbeStatus = 'idle' | 'running' | 'done' | 'error';
 
-// Probes always tag saved corpus entries as 'custom' -- unlike Test Lab's
-// full workbench, the quick probe has no attack-type chip picker.
 const PROBE_ATTACK_TYPE = 'custom';
 
 type DashboardQuickProbeProps = {
-  // onProbeComplete lets the parent revalidate the shared pipeline-stats cache
-  // after a probe lands, so the live stream and stage widgets reflect the new
-  // decision immediately instead of waiting for the next poll.
   onProbeComplete?: () => void;
 };
 
@@ -63,9 +58,6 @@ export const DashboardQuickProbe = ({
 
     const startedAt = Date.now();
     try {
-      // Attribution, not authorization: probes are synthetic
-      // traffic fired from the console, so they declare the same source the
-      // full Test Lab does and land in the dashboard's Test Lab bucket.
       const response = await checkContent({
         content: inputText,
         kind: 'input',
