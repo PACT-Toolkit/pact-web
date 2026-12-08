@@ -21,8 +21,6 @@ import { isForbiddenError, retryOnRateLimit } from '@/src/framework/http';
 export const COMPLIANCE_FORBIDDEN_MESSAGE =
   'Compliance aggregates need the audit:stats permission';
 
-// The gateway rate-limits bursts (HTTP 429) and a long report needs many
-// back-to-back pages, so each page retries on 429 through the shared policy.
 const fetchReportPage: ComplianceReportPageFetcher = (params) =>
   retryOnRateLimit(async () => {
     const response = await getAuditComplianceReport(params);
@@ -46,7 +44,6 @@ export const AuditComplianceReportDownload = ({
 }: {
   sinceUnix: number | undefined;
   untilUnix: number | undefined;
-  // Test seam; production always uses the domain ceiling.
   rowCeiling?: number;
 }) => {
   const [progress, setProgress] = useState<ComplianceReportWalkProgress | null>(

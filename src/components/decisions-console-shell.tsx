@@ -14,37 +14,22 @@ import {
 import { type Pagination } from '@/src/lib/use_local_pagination';
 
 type DecisionsConsoleShellProps = {
-  // Stage token: prefixes every data-testid this shell emits
-  // (`${stage}-workbench`, `${stage}-empty-state`, `${stage}-record-list`,
-  // `${stage}-page-info`, `${stage}-page-prev`, `${stage}-page-next`).
   stage: string;
   title: string;
   description: ReactNode;
-  // Extra header content below the title row -- a summary count line
-  // and/or filter controls, styled by the caller.
   headerExtra?: ReactNode;
   error: boolean;
   errorText: string;
   isLoading: boolean;
   loadingText: string;
   emptyText: ReactNode;
-  // Overrides the default `${stage}-empty-state` testid, for consoles that
-  // distinguish "nothing loaded" from "nothing matches the active filter".
   emptyStateTestId?: string;
   isValidating: boolean;
   onRefresh: () => void;
   pagination: Pagination;
-  // The current page of rows, already keyed by the caller.
   children: ReactNode;
 };
 
-// The one pact.decisions console card, written once for the four stage
-// consoles (filter, consensus, classifier, redactor): header with title +
-// refresh button, error / loading / empty states, the row list, and the
-// pagination footer. Each feature keeps a thin feature-prefixed wrapper
-// that pairs this shell with useDecisionsWindow + its stage's record
-// extraction, so the stage-specific lens stays in the feature slice and
-// the chrome lives here.
 export const DecisionsConsoleShell = ({
   stage,
   title,

@@ -74,15 +74,10 @@ export const AuthResetPasswordForm = ({
         password: data.password,
       });
     } catch {
-      // handled in onError
       return;
     }
 
     if (result?.mfaRequired) {
-      // pact-auth withheld the session - the resetting user still has a
-      // verified MFA factor to clear. No session exists yet, so we must
-      // not broadcast password-reset-completed to other tabs: the reset
-      // isn't done until the step-up form at /login/mfa also succeeds.
       router.push('/login/mfa');
 
       return;

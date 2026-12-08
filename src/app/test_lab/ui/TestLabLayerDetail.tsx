@@ -59,10 +59,6 @@ export const TestLabLayerDetail = ({
           <span className="text-xs font-medium">{layer.redactedSpanCount}</span>
           {layer.redactedSpanLabels && layer.redactedSpanLabels.length > 0 && (
             <span className="flex flex-wrap gap-1">
-              {/* Span labels aren't unique on their own (the same PII kind
-                  can appear more than once in one response) -- pairing with
-                  index is safe since this list is only ever re-rendered
-                  from a fresh layer state, never reordered in place. */}
               {layer.redactedSpanLabels.map((label, i) => (
                 <code
                   key={`${label}-${i}`}

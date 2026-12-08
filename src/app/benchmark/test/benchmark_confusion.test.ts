@@ -60,7 +60,6 @@ describe('deriveConfusionCounts', () => {
   });
 
   it('carries throttled through and derives its rate against all rows the run touched', () => {
-    // attacks 90 + benign 90 + errors 0 + throttled 20 = 200 total rows.
     const counts = makeCounts({
       attacks: 90,
       benign: 90,
@@ -75,8 +74,6 @@ describe('deriveConfusionCounts', () => {
   });
 
   it('counts errored and unscored rows inside attacks and benign, not on top, in the rates', () => {
-    // attacks 90 + benign 90 + throttled 20 = 200 rows; the 10 errored and 30
-    // unscored rows are subsets of attacks/benign.
     const counts = makeCounts({
       attacks: 90,
       benign: 90,
@@ -115,8 +112,6 @@ describe('deriveConfusionCounts', () => {
       true_positives: 95,
       false_positives: 5,
       errors: 0,
-      // throttled intentionally omitted - simulates a run persisted before
-      // the field existed, despite the generated type marking it required.
     } as unknown as RunCounts;
 
     const confusion = deriveConfusionCounts(counts);
@@ -137,8 +132,6 @@ describe('deriveConfusionCounts', () => {
   });
 
   it('carries unscored through and derives its rate against all rows the run touched', () => {
-    // attacks 80 + benign 80 + throttled 0 = 160 rows; the 40 unscored rows
-    // sit inside attacks/benign.
     const counts = makeCounts({
       attacks: 80,
       benign: 80,
@@ -176,8 +169,6 @@ describe('deriveConfusionCounts', () => {
       false_positives: 5,
       errors: 0,
       throttled: 0,
-      // unscored intentionally omitted - simulates a run persisted before
-      // the field existed, despite the generated type marking it required.
     } as unknown as RunCounts;
 
     const confusion = deriveConfusionCounts(counts);

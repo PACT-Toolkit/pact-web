@@ -36,9 +36,6 @@ export const TestLabWorkbench = () => {
 
   const chips: AttackChip[] = [...exampleChips, ...STATIC_CHIPS];
 
-  // A fresh run clears the previously-selected layer detail and any prior
-  // save-to-corpus state; a bypass-layer re-run (onPassthrough below) leaves
-  // both untouched, matching the pre-extraction behavior.
   const handleRun = () => {
     setSelectedLayer(null);
     resetSaveState();

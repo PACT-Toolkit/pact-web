@@ -21,10 +21,7 @@ interface BenchmarkUploadMappingProps {
   distinctValues: DistinctLabelValuesOutcome | null;
   valueDecisions: Record<string, LabelDecision>;
   onValueDecisionChange: (value: string, decision: LabelDecision) => void;
-  /** Adds a "No label column" entry (value `NO_LABEL_COLUMN`) to the label
-   * select. Off for the upload flow, where a label column is required. */
   allowNoLabelColumn?: boolean;
-  /** Flags the shown column as coming from detection rather than the user. */
   autoDetected?: { textColumn: boolean; labelColumn: boolean };
 }
 

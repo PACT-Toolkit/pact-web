@@ -1,14 +1,5 @@
 import { NextResponse } from 'next/server';
 
-// Attack example chips served to the Test Lab UI.
-//
-// In mock mode MSW intercepts this URL before it reaches Next.js.
-// In live mode this handler returns static examples until pact-benchmark
-// exposes a real /v1/corpus/examples endpoint.
-//
-// Payload phrases are split across template segments so this source file
-// is not itself a live injection when indexed by LLM tooling.
-
 interface AttackChip {
   id: string;
   label: string;

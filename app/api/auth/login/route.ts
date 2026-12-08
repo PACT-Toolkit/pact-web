@@ -41,10 +41,6 @@ export const POST = async (req: NextRequest) => {
     );
   }
 
-  // Dev:mock has no gRPC layer to fake pact-auth against - see
-  // src/framework/auth/pact_auth/mock.ts. A well-known sentinel email lets a
-  // developer demo the MFA step-up branch without pact-auth running; any
-  // other email still goes through the real call below, unchanged.
   if (isMock() && email === MOCK_MFA_LOGIN_EMAIL) {
     return mockMfaRequiredResponse();
   }
@@ -56,16 +52,8 @@ export const POST = async (req: NextRequest) => {
     return loginErrorResponse(err);
   }
 
-  // MFA branch: pact-auth has revoked the preliminary session and handed
-  // us a short-lived mfa_token. We stash it in an httpOnly cookie so the
-  // step-up page (and only that page) can present it back via
-  // /api/auth/mfa/verify. Keeping it out of the response body and out of
-  // JS-readable storage means a hostile script on a different tab can't
-  // hijack the half-finished login.
   if (resp.mfaRequired) {
     if (!resp.mfaToken) {
-      // Defensive: pact-auth never returns mfa_required without a token,
-      // but if it ever did we'd otherwise quietly issue an unusable cookie.
       return NextResponse.json(
         { error: 'sign-in service returned an unusable response' },
         { status: 502 }
@@ -91,15 +79,6 @@ export const POST = async (req: NextRequest) => {
   return res;
 };
 
-// Login has two domain-specific outcomes that the generic mapper would
-// otherwise blur together with the rest of the gRPC codes:
-//   Unauthenticated → "invalid credentials" (we deliberately don't
-//     leak which factor failed; pact-auth is constant-time on the
-//     not-found path).
-//   FailedPrecondition → "email not verified" - surfaced as a distinct
-//     code so the form can render a "resend verification" affordance
-//     instead of the generic error treatment.
-// Everything else delegates to mapPactAuthError for the standard shape.
 const loginErrorResponse = (err: unknown): NextResponse => {
   if (err instanceof ConnectError) {
     if (err.code === Code.Unauthenticated) {

@@ -76,8 +76,6 @@ const RunSelect = ({
           aria-labelledby={labelId}
           className="w-full min-w-0"
         >
-          {/* The slot is a flex container, where text-overflow does not
-              apply, so the ellipsis lives on an inner span. */}
           <SelectValue>
             <span className="min-w-0 truncate" title={selectedLabel}>
               {selectedLabel}
@@ -136,9 +134,6 @@ const BenchmarkComparisonPanel = () => {
   const notQuotable =
     baseline && candidate ? notQuotableReasons(baseline, candidate) : [];
 
-  // The category/stage charts below only need one run, not a baseline+candidate
-  // pair, so they fall back to the newest run even when there aren't enough
-  // runs to populate the comparison table above.
   const runUnderInspection = candidate ?? byNewest[0];
 
   return (

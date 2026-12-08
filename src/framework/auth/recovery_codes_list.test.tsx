@@ -7,11 +7,6 @@ const CODES = ['aaa111', 'bbb222', 'ccc333'];
 
 describe('RecoveryCodesList', () => {
   const writeTextMock = vi.fn<(text: string) => Promise<void>>();
-  // jsdom doesn't implement the Blob URL registry - stub both static
-  // methods directly on the global URL constructor rather than replacing
-  // the constructor itself, since triggerDownload only ever calls these
-  // two and every other `new URL(...)` call site in the app needs to keep
-  // working undisturbed.
   const createObjectURLMock = vi.fn(() => 'blob:mock');
   const revokeObjectURLMock = vi.fn();
 
@@ -57,17 +52,12 @@ describe('RecoveryCodesList', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/could not copy to clipboard/i);
-    // No false success signal - the label must not flip to "Copied".
     expect(
       screen.getByRole('button', { name: /copy all/i })
     ).toBeInTheDocument();
   });
 
   it('triggers a file download with the given filename', () => {
-    // triggerDownload (src/framework/helpers/download.ts) builds a real
-    // <a download> and appends it to the document rather than faking the
-    // element - spying on the real anchor's click() keeps that whole path
-    // exercised instead of mocking it away.
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => {});

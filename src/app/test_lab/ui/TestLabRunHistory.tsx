@@ -14,8 +14,6 @@ import {
 } from '@/src/components/ui/card';
 import { formatTimestamp } from '@/src/lib/format_timestamp';
 
-// How long the copy button shows its confirmed (check) state before
-// reverting to the copy icon.
 const COPY_FEEDBACK_MS = 1500;
 
 const TestLabRunRow = ({ run }: { run: TestRun }) => {
@@ -27,10 +25,7 @@ const TestLabRunRow = ({ run }: { run: TestRun }) => {
       await navigator.clipboard.writeText(run.input);
       setCopied(true);
       setTimeout(() => setCopied(false), COPY_FEEDBACK_MS);
-    } catch {
-      // Clipboard can reject (insecure context / permissions). Swallow -
-      // a failed copy shouldn't surface an error in a read-only history list.
-    }
+    } catch {}
   };
 
   return (
@@ -126,10 +121,6 @@ const TestLabRunRow = ({ run }: { run: TestRun }) => {
   );
 };
 
-// `[contain:inline-size]` keeps a row's single-line content preview (a saved
-// run can hold tens of KB of text) out of the card's intrinsic width. Without
-// it the truncated text still counts toward the min-content width of the app
-// shell's flex column and pushes the whole page past the viewport.
 export const TestLabRunHistory = ({ history }: { history: TestRun[] }) => (
   <Card data-testid="test-lab-run-history" className="[contain:inline-size]">
     <CardHeader className="pb-3">

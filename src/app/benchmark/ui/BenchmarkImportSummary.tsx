@@ -5,15 +5,6 @@ interface BenchmarkImportSummaryProps {
   summary: HubImportSummary;
 }
 
-/**
- * The hub-import breakdown for a job started from `BenchmarkImportCard`,
- * shown above the confusion tiles when the job's `hub_import` field is set.
- * Distinct from `BenchmarkConfusionTiles`, which derives correctness from
- * the gateway's own verdicts - this reports what the import pipeline did to
- * the source dataset before any row ever reached the gateway (how many rows
- * it read, dropped as blank/skip-mapped, or excluded because they were
- * already trained on).
- */
 export const BenchmarkImportSummary = ({
   summary,
 }: BenchmarkImportSummaryProps) => (

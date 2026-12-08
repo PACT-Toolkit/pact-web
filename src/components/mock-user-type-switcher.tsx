@@ -25,14 +25,9 @@ import {
   type MockUserType,
 } from '@/src/framework/helpers/mock_user_type';
 
-// No external subscription needed - we only re-read on full page reload.
 const noopSubscribe = () => () => {};
 const getServerSnapshot = (): MockUserType => 'admin';
 
-// Dev-only sidebar control that flips the active mock user type and
-// reloads so the cookie change propagates to Server Components and
-// MSW handlers on the next render. Hidden entirely in non-mock builds
-// because the cookie has no meaning there.
 export const MockUserTypeSwitcher = () => {
   const current = useSyncExternalStore(
     noopSubscribe,

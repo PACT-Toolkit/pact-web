@@ -4,7 +4,6 @@ interface BenchmarkRowAttemptsProps {
   attempts?: number;
 }
 
-/** Muted "×N" marker for a row that needed more than one request; nothing otherwise. */
 export const BenchmarkRowAttempts = ({
   attempts,
 }: BenchmarkRowAttemptsProps) => {

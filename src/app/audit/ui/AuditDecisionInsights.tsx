@@ -17,14 +17,9 @@ import { isStageAttributed } from '@/src/lib/decisions/decision_stage_attributio
 
 export { parseDecisionPayload } from '@/src/lib/decisions/decision_payload';
 
-// Short hex preview for fingerprints/hashes: the full value lives in a title
-// tooltip and in the raw payload below. 12 chars is plenty to eyeball-match two
-// rows from the same session or the same prompt.
 const shortHash = (h: string) =>
   h.length > 12 ? `${h.slice(0, 12)}\u2026` : h;
 
-// hasForensics gates the Trace group so we don't render an empty divider on
-// older payloads.
 const hasForensics = (dp: DecisionPayload): boolean =>
   Boolean(
     dp.conversation_id ||
@@ -34,8 +29,6 @@ const hasForensics = (dp: DecisionPayload): boolean =>
     dp.content?.sha256
   );
 
-// Rule pack identity as `name@version`, or just the name when the producer
-// sent no version. Empty when the filter stage reported no pack at all.
 const rulePackLabel = (dp: DecisionPayload): string => {
   const name = dp.filter?.pack_name;
   if (!name) return '';
@@ -156,10 +149,6 @@ export const AuditDecisionInsights = ({ dp }: { dp: DecisionPayload }) => {
           )}
         </div>
       )}
-      {/* Matched span is gated on its own presence only, independent of filter.verdict -- both fields are independently
-        optional in the wire schema, so coupling this to the verdict block
-        above would silently drop a masked excerpt whenever a producer sends
-        matched_span without a non-safe verdict. */}
       {dp.filter?.matched_span && (
         <div
           className="flex flex-wrap items-center gap-1.5"
@@ -167,9 +156,6 @@ export const AuditDecisionInsights = ({ dp }: { dp: DecisionPayload }) => {
         >
           <span className="text-muted-foreground">matched</span>
           {dp.filter.matched_span.excerpt && (
-            // Rendered verbatim -- the excerpt is already redactor-masked
-            // server-side, so no client-side truncation or
-            // cleanup here that could hide the masking.
             <code className="whitespace-pre-wrap break-words rounded bg-muted px-1.5 py-0.5">
               {dp.filter.matched_span.excerpt}
             </code>
@@ -208,15 +194,6 @@ export const AuditDecisionInsights = ({ dp }: { dp: DecisionPayload }) => {
           })}
         </div>
       )}
-      {/* Compliance (shadow stage): the gateway's deferred, advisory-only
-        check of whether the user message deviates from the system prompt --
-        see decisions.ts's ComplianceDecision doc comment. shadow is always
-        true today, so the pill below is effectively unconditional, but it's
-        rendered from the field (not hardcoded) so a future enforced mode
-        drops it automatically. Never wired into the block-attribution
-        strip/badge above: `engine`'s closed set excludes "compliance" by
-        design (decision_stage_attribution.ts), so a shadow verdict can never
-        read as the cause of a block. */}
       {dp.compliance && (dp.compliance.verdict || dp.compliance.skipped) && (
         <div
           className="flex flex-wrap items-center gap-1.5"
@@ -307,11 +284,6 @@ export const AuditDecisionInsights = ({ dp }: { dp: DecisionPayload }) => {
           )}
         </div>
       )}
-      {/* CEL: the tier-3 CEL rule engine, evaluated after
-        every visualised stage -- see decisions.ts's CelDecision doc comment.
-        Gated on dp.cel presence alone, independent of dp.decision, matching
-        every other stage section above: older payloads with no `cel`
-        sub-object render this section not at all. */}
       {dp.cel && (
         <div
           className="flex flex-wrap items-center gap-1.5"

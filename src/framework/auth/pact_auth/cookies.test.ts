@@ -8,12 +8,6 @@ import {
   setSessionCookies,
 } from './cookies';
 
-// setSessionCookies/clearSessionCookies are the single place every
-// session-issuing route (login, MFA verify, MFA passkey finish, passkey
-// login, OAuth callback, password-reset confirm, email verify) and the
-// logout route funnel through - covered directly here rather
-// than duplicating the same cookie-shape assertions across every route's
-// own test file.
 describe('setSessionCookies', () => {
   it('sets both the session and refresh cookies when a refresh token is present', () => {
     const res = NextResponse.json({ ok: true });

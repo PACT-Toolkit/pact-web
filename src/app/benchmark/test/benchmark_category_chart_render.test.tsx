@@ -21,13 +21,6 @@ function makeRun(overrides: Partial<BenchmarkRun>): BenchmarkRun {
   };
 }
 
-// Regression guard: "Select a run to inspect." used to
-// render whenever `run` was undefined, which is also true while
-// BenchmarkComparison's runs are still loading and when there are zero runs
-// -- neither state has a picker on screen, so the sentence told the user to
-// do something impossible. `isLoading` disambiguates those two undefined-run
-// cases; the "no breakdown for this run" branch (a real run with no
-// per_category data) is unaffected and still renders.
 describe('BenchmarkCategoryChart empty states', () => {
   it('shows a loading placeholder while runs are still being fetched', () => {
     render(<BenchmarkCategoryChart run={undefined} isLoading={true} />);

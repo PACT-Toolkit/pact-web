@@ -5,7 +5,6 @@ import { EXAMPLE_PACK_YAML } from '@/src/app/policy/domain/policy_rule';
 import { handlers } from '@/src/app/policy/mock/handlers/policy';
 import { MSW_PACT_BASE } from '@/src/framework/msw';
 
-// Spin up a local MSW server wired to the policy mock handlers.
 const server = setupServer(...handlers);
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
@@ -14,8 +13,6 @@ afterAll(() => server.close());
 
 const BASE = `http://localhost${MSW_PACT_BASE.replace('*', '')}/gateway/v1/rules`;
 
-// Helper: seed a rule with a known id via the create endpoint so publish/revoke
-// tests have a real rule to act on (avoids relying on the pre-seeded UUIDs).
 const seedRule = async (name: string): Promise<{ id: string }> => {
   const res = await fetch(`${BASE}`, {
     method: 'POST',
@@ -85,10 +82,8 @@ describe('mock handler: publish rule', () => {
   it('returns 400 when the rule is not in draft status', async () => {
     const { id } = await seedRule('already-published');
 
-    // First publish succeeds.
     await fetch(`${BASE}/${id}/publish`, { method: 'POST' });
 
-    // Second publish should fail: published -> published is not a valid transition.
     const res = await fetch(`${BASE}/${id}/publish`, { method: 'POST' });
 
     expect(res.status).toBe(400);
@@ -118,7 +113,6 @@ describe('mock handler: revoke rule', () => {
   it('returns 400 when the rule is not in published status', async () => {
     const { id } = await seedRule('not-published-yet');
 
-    // Draft cannot be revoked directly.
     const res = await fetch(`${BASE}/${id}/revoke`, { method: 'POST' });
 
     expect(res.status).toBe(400);
@@ -141,12 +135,8 @@ describe('mock handler: list rules reflects status transitions', () => {
   });
 });
 
-// Patch a handler to simulate a network error on publish, then verify the
-// client can still render (no crash from MSW_PACT_BASE glob mismatch).
 describe('mock handler URL pattern', () => {
   it('publish handler uses a glob pattern compatible with msw/node', async () => {
-    // If the handler used a leading-slash path, this request would be
-    // unhandled (server.listen has onUnhandledRequest: error) and throw.
     const { id } = await seedRule('pattern-check');
     const res = await fetch(`${BASE}/${id}/publish`, { method: 'POST' });
 

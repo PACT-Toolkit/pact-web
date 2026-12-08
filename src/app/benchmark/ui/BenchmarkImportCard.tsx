@@ -34,15 +34,7 @@ import { cn } from '@/src/lib/utils';
 
 interface BenchmarkImportCardProps {
   onSubmit: (request: HubImportRequestDraft) => Promise<void>;
-  /** True only while this card's own import submission is in flight - drives
-   * the "Queuing..." button copy. Kept separate from `disabled` so a
-   * concurrent submission from a sibling form never makes this button claim
-   * to be queuing when it isn't. */
   isSubmitting: boolean;
-  /** True while a sibling form (the corpus upload form) is submitting, so
-   * this card stays locked out of a second concurrent submission without
-   * misreporting its own state. Only gates "Run import" - inspecting a
-   * dataset doesn't touch the shared job state, so it stays available. */
   disabled: boolean;
 }
 
@@ -56,9 +48,6 @@ export const BenchmarkImportCard = ({
   const [config, setConfig] = useState('');
   const [revision, setRevision] = useState('');
   const [identity, setIdentity] = useState<HubDatasetIdentity | null>(null);
-  // The user's raw choices only; everything auto-detected is derived from
-  // the preview in `resolveHubImportMapping`. The label selection may be the
-  // NO_LABEL_COLUMN sentinel.
   const [labelColumnSelection, setLabelColumnSelection] = useState<
     string | null
   >(null);
@@ -75,10 +64,6 @@ export const BenchmarkImportCard = ({
     number | null
   >(null);
 
-  // The preview stays mounted (dimmed, `isValidating`) while a changed
-  // threshold or label column refetches the same dataset, so the focused
-  // threshold input survives; Run stays locked until the shown split matches.
-  // A different dataset shows no preview until its own response arrives.
   const { preview, errorMessage, isLoading, isValidating } =
     useHubImportPreview(identity, labelColumnSelection, scoreThresholdOverride);
 

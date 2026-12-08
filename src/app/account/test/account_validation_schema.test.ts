@@ -6,8 +6,6 @@ import {
 } from '../domain/account_validation_schema';
 
 describe('profileFormSchema', () => {
-  // The valid baseline -- every test customises one field and re-validates
-  // so a regression in one rule doesn't mask another.
   const VALID = {
     displayName: 'Ada Lovelace',
     avatarUrl: 'https://cdn.example/avatars/ada.png',
@@ -90,9 +88,6 @@ describe('profileFormSchema', () => {
 
 describe('PROFILE_FIELD_TO_MASK', () => {
   it('maps every form field to its proto snake_case mask name', () => {
-    // The codegen mutation hook serialises into UpdateProfileRequest.update_mask
-    // so the strings on the right MUST match the proto field names exactly,
-    // or pact-account will reject the request as "invalid mask path".
     expect(PROFILE_FIELD_TO_MASK).toEqual({
       displayName: 'display_name',
       avatarUrl: 'avatar_url',

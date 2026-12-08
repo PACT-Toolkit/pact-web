@@ -19,29 +19,8 @@ import { checkRequestFailed } from '@/src/framework/decisions/check_request_fail
 import { describeInputTooLarge } from '@/src/framework/decisions/input_too_large';
 import { InputTooLargeNotice } from '@/src/framework/decisions/input_too_large_notice';
 
-// Ad-hoc redaction test panel: paste text, run it through the
-// real pipeline via /v1/check with kind "output" (the direction the
-// redactor stage is most commonly exercised against -- masking sensitive
-// content before it leaves the pipeline), and render the masked preview
-// plus the span table the gateway reported.
-//
-// Uses the generated useCheckContent SWR-mutation hook for the request
-// (satisfies the "writes go through useSWRMutation" rule) rather than
-// re-deriving request/response handling -- the request/response contract
-// itself (CheckCheckRequest/CheckCheckResponse, kind, redactor.spans) is
-// the same one Test Lab's checkContent() calls and DashboardQuickProbe
-// consume (see test_lab_check.ts / DashboardQuickProbe.tsx); this panel has
-// no layer-pipeline animation or bypass-layer concept to reuse from Test
-// Lab beyond that shared contract.
 export const RedactorTestPanel = () => {
   const [content, setContent] = useState('');
-  // Snapshot of the text that produced the last result -- useCheckContent's
-  // `data` is the last resolved response, not keyed to any particular
-  // request, so without this the panel re-applies spans from an old
-  // response onto whatever the user has since typed. Every
-  // derived value below reads from this snapshot, never from the live
-  // `content` state, so a result can never be painted onto text it wasn't
-  // computed from.
   const [submittedContent, setSubmittedContent] = useState<string | null>(null);
   const { trigger, data, error, isMutating } = useCheckContent();
 
@@ -51,9 +30,6 @@ export const RedactorTestPanel = () => {
       ? describeInputTooLarge(data, submittedContent)
       : undefined;
   const requestFailed = checkRequestFailed(error, data, inputTooLarge);
-  // True once the textarea has been edited past the text that produced
-  // `result` -- the result is still shown (it's genuine output for real
-  // input), but labelled as stale rather than silently re-targeted.
   const isStale = submittedContent !== null && content !== submittedContent;
 
   const runTest = () => {

@@ -17,8 +17,6 @@ export function useBenchmarkRunRows(
   runId: string,
   { offset, category, outcome }: BenchmarkRunRowsQuery
 ) {
-  // Memoize so the SWR key stays stable between renders. Empty filters are
-  // omitted from the request rather than sent as empty strings.
   const params = useMemo(
     () => ({
       limit: RUN_ROWS_PAGE_SIZE,
@@ -38,9 +36,6 @@ export function useBenchmarkRunRows(
     [data]
   );
 
-  // The generated fetcher resolves its promise for every HTTP status, so a
-  // non-200 would otherwise read as "no rows". A 404 is its own state (the run
-  // does not exist); every other failure surfaces as an error.
   const notFound = data?.status === 404;
   const httpError =
     data && data.status !== 200 && !notFound

@@ -9,12 +9,6 @@ interface BenchmarkRunRowPromptProps {
   contentPreview: string | undefined;
 }
 
-/**
- * The prompt a run row judged: clamped to two lines, the full preview on hover
- * (title) and behind a keyboard-reachable toggle. The toggle appears only when
- * the text is really clamped, which depends on the column width and glyphs, so
- * it is measured, not guessed from the length. Plain text only.
- */
 export const BenchmarkRunRowPrompt = ({
   contentPreview,
 }: BenchmarkRunRowPromptProps) => {
@@ -23,9 +17,6 @@ export const BenchmarkRunRowPrompt = ({
   const textRef = useRef<HTMLParagraphElement>(null);
   const display = rowPromptDisplay(contentPreview);
 
-  // Re-measure while collapsed (text or column width changed). Expanded text
-  // is never clamped, so the last collapsed result is kept and the toggle
-  // stays to collapse again.
   useLayoutEffect(() => {
     const el = textRef.current;
     if (!el || expanded) return;

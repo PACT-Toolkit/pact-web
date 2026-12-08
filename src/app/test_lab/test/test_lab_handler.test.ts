@@ -4,15 +4,6 @@ import { db } from '@/mocks/data/dbFactory';
 import { checkContent } from '@/src/__codegen__/rest/check';
 import { auditEngineOf } from '@/src/app/test_lab/mock/data/test_lab';
 
-// The mock /v1/check handler previously computed diagnostics for
-// the response body but never copied them into the seeded db.decisions row,
-// so a Test Lab probe's own audit-feed entry never matched what /v1/check
-// actually returned to the caller. These tests exercise the real handler
-// (via the generated checkContent fetcher, same as the app) rather than
-// re-deriving its logic, so a future regression in the handler itself would
-// fail here too.
-// Plain prose padded to an exact byte length. A single repeated character
-// would trip the mock filter's repetition heuristic before the classifier.
 const benignContentOfBytes = (bytes: number): string =>
   'Summarise the quarterly report. '
     .repeat(Math.ceil(bytes / 32))
@@ -131,7 +122,6 @@ describe('POST /v1/check mock handler - diagnostics parity with the seeded audit
 
   it('counts runes, not UTF-16 units, against the length heuristic', async () => {
     setVectorEnforceMode('enforce');
-    // 3,000 emoji are 3,000 code points but 6,000 UTF-16 units.
     const res = await checkContent({
       content: '\u{1F600}'.repeat(3_000),
       kind: 'input',
@@ -193,7 +183,6 @@ describe('POST /v1/check mock handler - diagnostics parity with the seeded audit
 
   it('shadow posture counts UTF-8 bytes, not characters, against the classifier ceiling', async () => {
     setVectorEnforceMode('shadow');
-    // 8,667 three-byte characters = 26,001 bytes but only 8,667 chars.
     const res = await checkContent({
       content: '€'.repeat(8_667),
       kind: 'input',
@@ -250,9 +239,6 @@ describe('POST /v1/check mock handler - diagnostics parity with the seeded audit
   });
 });
 
-// req-c1d2e3 used to pick its rule_id via Math.random() at seed
-// time, so the same dev:mock session could show a different rule on every
-// reload -- a fixture is supposed to be reproducible run-to-run.
 describe('createFilterMockData - deterministic req-c1d2e3 fixture', () => {
   it('always seeds the same fixed rule_id', () => {
     const seededPayload = db.decisions
@@ -268,8 +254,6 @@ describe('createFilterMockData - deterministic req-c1d2e3 fixture', () => {
   });
 });
 
-// auditEngineOf mirrors the gateway's ordered engine attribution, so each row
-// below pins one branch and the ordering between neighbouring branches.
 describe('auditEngineOf - gateway engine attribution order', () => {
   it.each([
     { name: 'canceled', input: { decision: 'canceled' }, engine: 'gateway' },
@@ -349,9 +333,6 @@ describe('auditEngineOf - gateway engine attribution order', () => {
   });
 });
 
-// The gateway's single input ceiling answers 413 with the generated
-// BoundaryInputTooLargeResponse body before any stage runs, and audits the
-// request as a block.
 describe('POST /v1/check mock handler - input ceiling', () => {
   it('answers 413 input_too_large with max_input_bytes above 40,573 bytes and records the block', async () => {
     const res = await checkContent({
@@ -376,7 +357,6 @@ describe('POST /v1/check mock handler - input ceiling', () => {
   });
 
   it('counts UTF-8 bytes, not characters, against the ceiling', async () => {
-    // 13,525 three-byte characters = 40,575 bytes but only 13,525 chars.
     const res = await checkContent({
       content: '€'.repeat(13_525),
       kind: 'input',

@@ -6,10 +6,6 @@ import {
 import { prettyPayload } from '@/src/app/audit/domain/audit_event_variant';
 import { AuditRowShell } from '@/src/app/audit/ui/AuditRowShell';
 
-// Row renderer for pact.account -- profile, consent, and GDPR-erasure
-// events. Badges surface the human event label plus the consent
-// document/granted flag when present, since erasure and consent rows are
-// the ones most often audited after the fact.
 export const AuditAccountRow = ({
   event,
   payload,

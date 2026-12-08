@@ -8,13 +8,6 @@ import { validateSessionFromCookies } from '@/src/framework/auth/pact_auth/sessi
 type SearchParams = {
   oauth_error?: string | string[];
   erased?: string | string[];
-  // Set by httpClient's 401 interceptor (src/framework/http/axios.ts) so a
-  // session that expires mid-session can send the user back to the page
-  // they were on instead of always landing on /dashboard. Validated with
-  // safeNextPath - see that module for the open-redirect rationale. Not
-  // threaded through the MFA step-up branch (AuthLoginMfaChallengeForm
-  // always resumes at /dashboard for the password-login path - see its
-  // docblock).
   return_to?: string | string[];
 };
 

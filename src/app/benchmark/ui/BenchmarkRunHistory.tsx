@@ -16,7 +16,6 @@ import { abbreviateHash } from '@/src/framework/format/abbreviate_hash';
 import { formatPercent } from '@/src/framework/format/format_percent';
 import { formatRunTimestamp } from '@/src/framework/format/run_timestamp';
 
-/** Most recent runs listed; the range toggle narrows or widens the pool. */
 const RUN_HISTORY_LIMIT = 20;
 
 interface BenchmarkRunHistoryProps {
@@ -28,7 +27,6 @@ export const BenchmarkRunHistory = ({
 }: BenchmarkRunHistoryProps) => {
   const { runs, isLoading, error } = useBenchmarkRuns(dateRange);
 
-  // The hook sorts ascending for the charts; the history lists newest first.
   const newest = [...runs].reverse();
   const shown = newest.slice(0, RUN_HISTORY_LIMIT);
 

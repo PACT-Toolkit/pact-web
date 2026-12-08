@@ -19,8 +19,6 @@ describe('applyRedaction', () => {
 
   it('masks multiple non-overlapping spans, sorted by position regardless of input order', () => {
     const content = 'PHONE:5551234567;EMAIL:a@b.com';
-    // Deliberately out of position order -- applyRedaction must sort before
-    // applying, not trust the caller's array order.
     const spans = [
       { start: 23, end: 30, label: 'EMAIL' },
       { start: 6, end: 16, label: 'PHONE' },
@@ -45,8 +43,6 @@ describe('applyRedaction', () => {
       { start: 3, end: 8, label: 'B' },
     ];
 
-    // Second span starts before the first span's end (cursor) -- skipped
-    // defensively rather than producing corrupted/duplicated output.
     expect(applyRedaction(content, spans)).toBe('[REDACTED:A]fghij');
   });
 

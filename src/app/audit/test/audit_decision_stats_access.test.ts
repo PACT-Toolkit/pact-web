@@ -2,9 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { decisionStatsPollingConfig } from '@/src/app/audit/domain/audit_decision_stats_access';
 
-// Minimal stand-in for the `Readonly<PublicConfiguration<...>>` third
-// argument SWR passes to onErrorRetry -- only the two fields the
-// implementation reads (errorRetryCount, errorRetryInterval).
 type RetryConfig = Parameters<
   NonNullable<ReturnType<typeof decisionStatsPollingConfig>['onErrorRetry']>
 >[2];

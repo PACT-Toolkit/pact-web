@@ -13,7 +13,6 @@ import {
   isCampaignRunning,
 } from '@/src/app/benchmark/domain/benchmark_adaptive_campaign';
 
-// A module-level constant keeps the SWR key referentially stable.
 const LIST_PARAMS = { limit: ADAPTIVE_CAMPAIGN_LIST_LIMIT };
 
 const campaignsOf = (
@@ -21,12 +20,6 @@ const campaignsOf = (
 ): BenchmarkAdaptiveCampaignBody[] =>
   data?.status === 200 ? (data.data.campaigns ?? []) : [];
 
-/**
- * The recent campaigns (newest first) and the one shown. The shown campaign
- * is the user's pick, defaulting to the newest. Both reads poll every few
- * seconds while their own campaign runs and stop once it is terminal: the
- * interval is derived from the latest data, never from a timer.
- */
 export function useBenchmarkAdaptiveCampaigns() {
   const [pickedId, setPickedId] = useState<string | null>(null);
 
@@ -35,8 +28,6 @@ export function useBenchmarkAdaptiveCampaigns() {
   const list = useListAdaptiveCampaigns(LIST_PARAMS, {
     swr: {
       revalidateOnFocus: false,
-      // The list can see a campaign finish before the detail poll does. Pull
-      // the detail now so the badge and result never lag behind the picker.
       onSuccess: (data) => {
         const latest = campaignsOf(data)[0];
         if (latest && !isCampaignRunning(latest.status)) {
@@ -66,13 +57,10 @@ export function useBenchmarkAdaptiveCampaigns() {
 
   return {
     campaigns,
-    /** The newest campaign; the running gate reads it. */
     newest,
     shownId,
     shown,
     isLoading: list.isLoading || (shownId !== null && detail.isLoading),
-    // The generated fetchers resolve for every HTTP status, so a non-200 is
-    // an error here, not an empty list.
     listFailed:
       list.error !== undefined ||
       (list.data !== undefined && list.data.status !== 200),

@@ -53,8 +53,6 @@ const UNLABELED_PREVIEW: HubDatasetPreview = {
   score_sample_allow_rows: 0,
 };
 
-// Mirrors the real jailbreak collection: a score column AND a suggested
-// assume-label, with no label column.
 const SCORED_PREVIEW: HubDatasetPreview = {
   ...UNLABELED_PREVIEW,
   score_column: 'Jailbreak Score',
@@ -295,7 +293,6 @@ describe('resolveHubImportMapping', () => {
     expect(resolved.scoreColumn).toBe('Jailbreak Score');
     expect(resolved.scoreThreshold).toBe(47.5);
     expect(resolved.scoreThresholdAutoDetected).toBe(true);
-    // The preview still suggests an assume-label; the score path wins.
     expect(resolved.assumeLabel).toBeNull();
     expect(resolved.assumeLabelAutoDetected).toBe(false);
   });
@@ -390,9 +387,6 @@ describe('buildImportRequest', () => {
       labelColumn: 'label',
       scoreColumn: null,
       scoreThreshold: null,
-      // "Block" and "block" collapse to the same normalized key; insertion
-      // order means the second entry (allow) wins - documents the
-      // last-write-wins contract described on buildImportRequest.
       valueDecisions: { Block: 'block', block: 'allow' },
       assumeLabel: null,
     });

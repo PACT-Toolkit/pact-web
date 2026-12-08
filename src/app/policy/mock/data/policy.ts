@@ -1,10 +1,3 @@
-// Mock-mode data for the /policy console: the evaluated capability-token
-// decision feed (PolicyEvent, read-only in mock mode - the real feed is
-// gateway-produced) and the authored rule set (PolicyRule, mutated by the
-// create/publish/revoke handlers in mock/handlers/policy.ts). Both go
-// through db so a session's rule edits are visible from devtools and reset
-// between Vitest runs, same as every other stateful feature's mock data -
-// see the pact-mock-data skill's "Don't bypass db for mutations" rule.
 import { v4 as uuidv4 } from 'uuid';
 
 import { type DB } from '@/mocks/data/dbFactory';
@@ -106,8 +99,6 @@ export const createPolicyEventsMockData = (db: DB): void => {
   });
 };
 
-// Seeded with a couple of rules so the list renders non-empty on first load
-// in mock mode.
 export const createPolicyRulesMockData = (db: DB): void => {
   const now = Date.now();
 

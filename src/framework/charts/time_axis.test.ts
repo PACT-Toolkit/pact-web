@@ -2,12 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { computeTimeAxisScale } from '@/src/framework/charts/time_axis';
 
-// TZ is pinned to CET in vitest.config.mts, and January dates keep every
-// case outside CEST (UTC+2) so the day-boundary math below is exercised
-// against a single, predictable UTC+1 offset.
-const JAN_5_NOON = Date.UTC(2026, 0, 5, 11, 0, 0) / 1000; // 12:00 CET
-const JAN_5_MIDNIGHT_CET = Date.UTC(2026, 0, 4, 23, 0, 0) / 1000; // 00:00 CET on Jan 5
-const JAN_6_MIDNIGHT_CET = Date.UTC(2026, 0, 5, 23, 0, 0) / 1000; // 00:00 CET on Jan 6
+const JAN_5_NOON = Date.UTC(2026, 0, 5, 11, 0, 0) / 1000;
+const JAN_5_MIDNIGHT_CET = Date.UTC(2026, 0, 4, 23, 0, 0) / 1000;
+const JAN_6_MIDNIGHT_CET = Date.UTC(2026, 0, 5, 23, 0, 0) / 1000;
 
 describe('computeTimeAxisScale', () => {
   it('returns a non-empty domain and at least one tick for an empty input', () => {

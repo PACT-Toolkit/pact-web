@@ -15,8 +15,6 @@ const runProbe = (content: string) => {
   fireEvent.click(screen.getByRole('button', { name: 'Run probe' }));
 };
 
-// The gateway answers a shed classifier with a retryable 429 instead of a
-// decision; the probe must render it as a block, not "Request failed".
 describe('DashboardQuickProbe - classifier_saturated', () => {
   it('renders the 429 as a block with the shared plain-words description', async () => {
     runProbe('simulate classifier saturation');

@@ -11,10 +11,6 @@ import {
   parseDecisionPayload,
 } from '@/src/lib/decisions/decision_payload';
 
-// Mock counterparts of pact-audit's SQL-side control aggregate and
-// per-decision compliance report. Pure over the mock decisions repository so
-// both handlers and the unit tests share one implementation.
-
 const MAX_EXAMPLE_EVENT_UUIDS = 3;
 
 export type UnixWindow = { sinceUnix?: number; untilUnix?: number };
@@ -22,8 +18,6 @@ export type UnixWindow = { sinceUnix?: number; untilUnix?: number };
 const createdAtUnix = (event: AuditAuditEventResponse): number =>
   Math.floor(new Date(event.createdAt ?? 0).getTime() / 1000);
 
-// Same window semantics as the gateway: sinceUnix inclusive, untilUnix
-// exclusive, either bound optional.
 export const eventsInUnixWindow = (
   events: AuditAuditEventResponse[],
   { sinceUnix, untilUnix }: UnixWindow
@@ -132,13 +126,6 @@ export const computeComplianceReport = (
   };
 };
 
-// Dev-mock scenarios for the compliance report download, selected by the
-// window's Since value (type it into the picker): a Since before
-// 2000-01-01 UTC serves LARGE_REPORT_TOTAL synthetic rows, which is above the
-// download's row ceiling; a Since before 1990-01-01 UTC serves the same rows
-// but answers 500 from FAILING_REPORT_OFFSET on. Rows are generated per
-// requested page, newest first, one second apart ending at Until. Every other
-// window uses the small seeded dataset.
 export const LARGE_REPORT_SINCE_BEFORE_UNIX = 946_684_800;
 export const FAILING_REPORT_SINCE_BEFORE_UNIX = 631_152_000;
 export const LARGE_REPORT_TOTAL = 300_000;

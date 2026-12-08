@@ -2,19 +2,6 @@ import { expect, test } from '@playwright/test';
 
 import { makeAxeBuilder } from '../../../../playwright/axe-fixture';
 
-// Covers the read-only sandbox/diagnostics/spotlight probes and
-// the live shadow/enforce toggles on the enforcement panel.
-//
-// - GatewayEnforcementPanel reads GET /v1/config and writes classifier/vector enforce mode + consensus mode
-//   through PATCH /v1/config/enforcement (pact-gateway) via
-//   GatewayEnforcementControls's segmented controls -- see that component's
-//   docblock. classifierEnforceMode/vectorEnforceMode only ever take
-//   "shadow"/"enforce" (no "off"); consensusMode takes "inline"/"shadow".
-// - GatewaySandboxPanel/GatewayDiagnosticsPanel/GatewaySpotlightPanel each
-//   run an ad-hoc /v1/check probe (same shape as ClassifierTestPanel /
-//   RedactorTestPanel) since their fields (purified_content, causal_spans,
-//   wrapped chunk markers) are either response-only or excluded from the
-//   pact.decisions audit feed by design -- see each domain file's docblock.
 test.describe('Gateway console', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/gateway');
@@ -70,9 +57,6 @@ test.describe('Gateway console', () => {
   test('flipping classifier mode to enforce requires confirmation, and cancel leaves it unchanged', async ({
     page,
   }) => {
-    // Mock-mode default seeds classifierEnforceMode: 'enforce' already, so
-    // flip to shadow first to exercise the "currently enforce -> shadow ->
-    // back to enforce" round trip against a known starting value.
     const classifierControl = page.getByTestId(
       'gateway-classifier-mode-control'
     );
@@ -116,8 +100,6 @@ test.describe('Gateway console', () => {
       vectorControl.getByRole('radio', { name: 'Enforce' })
     ).toHaveAttribute('aria-checked', 'true');
 
-    // Refresh (same request the 15s poll fires) to confirm the write is
-    // reflected on the next GET /v1/config, not just the optimistic update.
     const refreshButton = page
       .getByTestId('gateway-enforcement-panel')
       .getByRole('button', { name: 'Refresh' });

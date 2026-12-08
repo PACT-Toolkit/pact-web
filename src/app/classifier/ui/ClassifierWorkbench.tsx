@@ -11,21 +11,10 @@ import { DecisionsConsoleShell } from '@/src/components/decisions-console-shell'
 import { useDecisionsWindow } from '@/src/lib/decisions/use_decisions_window';
 import { useLocalPagination } from '@/src/lib/use_local_pagination';
 
-// Operational console over the classifier pipeline stage (stage 2): label,
-// score, engine, and whether consensus (stage 2.5) arbitrated the request,
-// for every pact.decisions event whose payload carries a `classifier`
-// sub-object. Sourced from the same audit feed as /audit, /filter,
-// /consensus, and /redactor -- no new backend endpoint, this is purely a
-// different lens over pact.decisions. Chrome and fetch cadence live in
-// DecisionsConsoleShell + useDecisionsWindow, shared with the other
-// consoles.
 export const ClassifierWorkbench = () => {
   const { events, error, isLoading, isValidating, refresh } =
     useDecisionsWindow();
 
-  // Only events whose payload has a classifier sub-object become records --
-  // the stage runs on (almost) every request, so this is expected to track
-  // close to the full pact.decisions volume for this window.
   const records = useMemo(() => extractClassifierRecords(events), [events]);
 
   const arbitratedCount = useMemo(

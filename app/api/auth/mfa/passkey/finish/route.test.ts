@@ -137,8 +137,6 @@ describe('POST /api/auth/mfa/passkey/finish', () => {
     expect(res.status).toBe(401);
     const payload = (await res.json()) as { code: string };
     expect(payload.code).toBe('passkey_failed');
-    // The mfa_token is already burned server-side by the time this fires
-    // (ConsumeChallenge runs before FinishLogin) - the cookie must go too.
     expect(res.cookies.get(MFA_TOKEN_COOKIE)?.value).toBe('');
   });
 

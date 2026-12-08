@@ -3,11 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthPasskeyEnrollmentBanner } from '@/src/app/auth/ui/passkey/AuthPasskeyEnrollmentBanner';
 
-// The banner is the single passkey prompt in the app shell. Its visibility
-// rule is: the browser supports WebAuthn, the account has no passkey (server
-// flag), and the user has not dismissed or enrolled on this device (local
-// storage). The real webauthn module runs here; only the browser API and
-// storage are stubbed.
 const DISMISSED_KEY = 'pact:passkey-prompt-dismissed';
 
 const stubWebAuthn = () => {

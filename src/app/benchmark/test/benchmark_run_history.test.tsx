@@ -43,7 +43,6 @@ describe('BenchmarkRunHistory', () => {
 
     const rows = await screen.findAllByTestId('benchmark-run-history-row');
     expect(rows).toHaveLength(3);
-    // Newest (history-3) first; the row count tells the runs apart.
     expect(within(rows[0]).getByText('103')).toBeVisible();
     expect(within(rows[2]).getByText('101')).toBeVisible();
     expect(
@@ -105,7 +104,6 @@ describe('BenchmarkRunHistory degraded runs', () => {
     renderHistory();
 
     const rows = await screen.findAllByTestId('benchmark-run-history-row');
-    // Newest first: history-3, history-2 (degraded), history-1.
     expect(
       within(rows[1]).getByTestId('benchmark-degraded-badge')
     ).toBeVisible();

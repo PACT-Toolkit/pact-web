@@ -4,10 +4,6 @@ import {
   isScanBlocked,
 } from '@/src/app/files/domain/file_scan_status';
 
-// The secondary line under a blocked or failed file: for a block the stage
-// that stopped it and the reason, for a failure the reason alone. A reason code
-// without friendly wording is shown as received, in a muted monospace style,
-// like the audit views. Renders nothing when there is no stage or reason.
 export const FilesScanDetail = ({
   scanStatus,
   scanStage,

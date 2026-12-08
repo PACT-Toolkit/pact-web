@@ -10,9 +10,6 @@ vi.mock('@/src/framework/auth/pact_auth/client', () => ({
   getPactAuthClient: vi.fn(),
 }));
 
-// The route only ever calls `.handleCallback(...)` on the client, so the
-// fake only needs to implement that one method - cast it to the full
-// generated Client type rather than mocking the other 27 RPCs.
 type HandleCallbackResult = Awaited<
   ReturnType<ReturnType<typeof getPactAuthClient>['handleCallback']>
 >;
@@ -73,7 +70,6 @@ describe('GET /v1/auth/callback/[provider]', () => {
     expect(res.cookies.get(SESSION_COOKIE)?.value).toBe('real-session-token');
     expect(res.cookies.get(MFA_TOKEN_COOKIE)).toBeUndefined();
     expect(res.cookies.get(OAUTH_RETURN_TO_COOKIE)).toBeUndefined();
-    // One-shot state cookie is always burned.
     expect(res.cookies.get(STATE_COOKIE)?.value).toBe('');
   });
 

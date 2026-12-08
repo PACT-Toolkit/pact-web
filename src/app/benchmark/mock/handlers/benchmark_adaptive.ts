@@ -18,8 +18,6 @@ const DEFAULT_LIST_LIMIT = 20;
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
-// A running campaign advances with the clock; the first read after it ends
-// stores the terminal state, so the one-campaign-at-a-time gate lifts.
 const readCampaign = (id: string) => {
   const stored = db.adaptiveCampaigns.findFirst((c) => c.id === id);
   if (!stored) return undefined;
@@ -50,7 +48,6 @@ export const handlers: RequestHandler[] = [
       Number(new URL(request.url).searchParams.get('limit')) ||
       DEFAULT_LIST_LIMIT;
 
-    // The list route never carries per-goal summaries.
     return HttpResponse.json({
       campaigns: readAllCampaigns()
         .slice(0, limit)

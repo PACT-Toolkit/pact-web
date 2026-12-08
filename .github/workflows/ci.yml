@@ -28,8 +28,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # `git add --intent-to-add` before each diff so newly generated files
-      # (untracked, invisible to `git diff`) also fail the drift checks.
       - name: Check vendored JSON-schema codegen is up to date
         run: |
           pnpm run schema:codegen

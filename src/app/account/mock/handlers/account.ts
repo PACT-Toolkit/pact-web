@@ -13,11 +13,6 @@ import { getMockUserType } from '@/src/framework/helpers/mock_user_type';
 
 import { MOCK_USER_ID, profilePersonaFor } from '../data/account';
 
-// applyMask mirrors pact-account's update_mask semantics: only fields
-// listed in `mask` are written to `target`. Implemented here so the
-// mock surface matches what the real gateway/backend will accept;
-// otherwise UI bugs around mask handling would only show up in
-// real-mode and waste a context switch.
 const applyMask = <T extends object>(
   target: T,
   patch: Partial<T>,
@@ -58,9 +53,6 @@ const getPreferences = (): AccountPreferencesResponse =>
 
 export const handlers = [
   http.get('*/v1/account/profile', () => {
-    // Honor a mock-user-type cookie change without forcing a re-seed.
-    // The first GET after a switcher flip overwrites the persona fields
-    // in place; subsequent edits (PUT) on top of that persist normally.
     const persona = profilePersonaFor(getMockUserType());
     db.accountProfile.update(
       () => true,

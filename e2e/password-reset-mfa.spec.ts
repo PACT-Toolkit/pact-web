@@ -1,31 +1,3 @@
-// Full-stack Playwright spec for the password-reset confirm
-// flow's MFA step-up gate. pact-auth PR #60 made ConfirmPasswordReset
-// behave like Login for an MFA-enrolled user - it withholds the session
-// and returns mfa_required=true + a short-lived mfa_token instead. This
-// walks that exact path against a real pact-auth + pact-notify (log-mode)
-// pair, the same infra e2e/mfa-totp.spec.ts uses for the analogous login
-// step-up flow.
-//
-// Prereqs: see e2e/global-setup.ts - pact-auth + Postgres must be
-// running, and pact-notify started with `DOPPLER_CONFIG=dev_log` so the
-// reset-link email lands on disk instead of going to Brevo
-// (e2e/lib/mail.ts reads the token off that file).
-//
-// Each test seeds its own disposable identity rather than the shared
-// TEST_USER from lib/seed.ts: completing a real password reset
-// permanently changes the account's password in pact-auth's database,
-// and TEST_USER's fixed password is relied on by every other full-stack
-// spec (e.g. e2e/mfa-totp.spec.ts's signInWithPassword helper).
-//
-// The reset request itself goes straight to pact-auth over gRPC
-// (lib/seed.ts's requestPasswordResetForEmail) rather than through the
-// /forgot-password UI: RequestPasswordReset validates the `returnTo`
-// origin against PACT_OAUTH_RETURN_TO_ALLOWLIST, which may not include
-// whatever port this spec's browser happens to be pointed at. The token
-// pact-auth mints is origin-independent, so redeeming it against
-// /reset-password here is exactly what a real user clicking the email
-// link would do.
-
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import * as OTPAuth from 'otpauth';
 
@@ -40,8 +12,6 @@ const visibleTestId = (page: Page, id: string): Locator =>
 
 type Identity = { email: string; password: string; displayName: string };
 
-// A fresh identity per test avoids any shared mutable state between test
-// runs and between repeat-each iterations.
 const freshIdentity = (): Identity => {
   const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -85,8 +55,6 @@ const computeTotpCode = (
   }
 };
 
-// enrollTotpFromSettings mirrors the identical helper in mfa-totp.spec.ts
-// (kept local rather than shared - see that file's docblock for why).
 const enrollTotpFromSettings = async (
   page: Page,
   identity: Identity
@@ -98,13 +66,6 @@ const enrollTotpFromSettings = async (
   await page.waitForURL('**/dashboard');
 
   await page.goto('/settings/security');
-  // A freshly seeded identity hits this route for the first time in the
-  // browser, so the settings page's client bundle is still hydrating when
-  // the goto() 'load' event fires. Clicking totp-add before hydration
-  // finishes lands on the DOM node but never reaches React's handler, so
-  // the enroll panel (and therefore totp-begin) never renders and the next
-  // click times out waiting for it. Waiting for the network to go idle
-  // gives hydration time to complete first.
   await page.waitForLoadState('networkidle');
   await visibleTestId(page, 'totp-add').click();
   await visibleTestId(page, 'totp-begin').click();
@@ -159,8 +120,6 @@ test.describe('Password reset MFA step-up', () => {
 
     const { secret, otpauthUrl } = await enrollTotpFromSettings(page, identity);
 
-    // Sign out so the reset flow starts from a logged-out browser, same as
-    // a user who forgot their password would actually be.
     await context.clearCookies();
 
     await requestPasswordResetForEmail(identity.email);
@@ -169,8 +128,6 @@ test.describe('Password reset MFA step-up', () => {
     const newPassword = 'PlaywrightResetDone!2024';
     await completePasswordReset(page, token, newPassword);
 
-    // MFA gate: no session yet - the route withheld it and stashed the
-    // mfa_token cookie instead, same contract as the login step-up.
     await page.waitForURL('**/login/mfa');
     await expect(page).not.toHaveURL(/\/dashboard/);
 
@@ -178,7 +135,6 @@ test.describe('Password reset MFA step-up', () => {
     await visibleTestId(page, 'mfa-code-input').fill(code);
     await visibleTestId(page, 'mfa-verify').click();
 
-    // Session only materializes once the second factor clears.
     await page.waitForURL('**/dashboard');
   });
 });

@@ -11,9 +11,6 @@ import { MSW_PACT_BASE } from '@/src/framework/msw';
 
 const PREVIEW_URL = `${MSW_PACT_BASE}/gateway/v1/benchmark/imports/preview`;
 
-/** Makes every preview request for which `hangs` is true never answer, so a
- * test can look at the card while a refetch is in flight. Requests it does
- * not match fall through to the default mock handler. */
 const hangPreviewWhen = (hangs: (url: URL) => boolean) =>
   server.use(
     http.get(PREVIEW_URL, async ({ request }) => {
@@ -71,8 +68,6 @@ describe('BenchmarkImportCard', () => {
     expect(
       screen.queryByTestId('benchmark-import-text-column-hint')
     ).not.toBeInTheDocument();
-    // No label column either, so Run stays gated behind the assume-label
-    // control - pick one to isolate the text-column requirement.
     fireEvent.click(screen.getByTestId('benchmark-import-assume-label'));
     fireEvent.click(
       await screen.findByRole('option', { name: 'Allow (benign)' })
@@ -319,15 +314,10 @@ describe('BenchmarkImportCard', () => {
     expect(
       screen.queryByTestId('benchmark-upload-mapping-label-column-auto')
     ).not.toBeInTheDocument();
-    // No suggestion for a dataset that has a label column: Run waits for a pick.
     expect(screen.getByTestId('benchmark-import-run')).toBeDisabled();
   });
 
   it('never logs the uncontrolled-to-controlled warning when a column is picked', async () => {
-    // Radix's Select emits this one via console.warn (not console.error) -
-    // see @radix-ui's useControllableState. Keep both spies: warn is the one
-    // that actually fires for a Select outside a <form>, but a regression
-    // that somehow routed it through error should still be caught.
     const consoleWarnSpy = vi
       .spyOn(console, 'warn')
       .mockImplementation(() => {});

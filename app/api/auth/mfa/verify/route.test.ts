@@ -11,9 +11,6 @@ vi.mock('@/src/framework/auth/pact_auth/client', () => ({
   getPactAuthClient: vi.fn(),
 }));
 
-// The route reads the challenge token via next/headers' cookies() (request
-// context), not req.cookies, so route handler tests need to fake that
-// module rather than set a cookie on the NextRequest directly.
 let cookieJar = new Map<string, string>();
 vi.mock('next/headers', () => ({
   cookies: () =>
@@ -26,8 +23,6 @@ vi.mock('next/headers', () => ({
     }),
 }));
 
-// The route only ever calls `.verifyMfa(...)` on the client, so the fake
-// only needs to implement that one method.
 type VerifyMfaResult = Awaited<
   ReturnType<ReturnType<typeof getPactAuthClient>['verifyMfa']>
 >;
@@ -98,9 +93,6 @@ describe('POST /api/auth/mfa/verify', () => {
     const payload = (await res.json()) as { ok: boolean; userId: string };
     expect(payload.ok).toBe(true);
     expect(res.cookies.get(SESSION_COOKIE)?.value).toBeTruthy();
-    // dev:mock has no real refresh token to persist - proxyToGateway is a
-    // documented no-op fallback under MSW, so a synthetic refresh cookie
-    // here would have no consumer.
     expect(res.cookies.get(REFRESH_TOKEN_COOKIE)).toBeUndefined();
     expect(res.cookies.get(MFA_TOKEN_COOKIE)?.value).toBe('');
     expect(mockGetPactAuthClient).not.toHaveBeenCalled();

@@ -7,24 +7,12 @@ import { appendForwardedFor } from '@/src/lib/proxy/client_ip';
 
 import { getPactAuthClient } from './client';
 
-// Wraps the real next/headers so most tests exercise the actual
-// "called outside a request scope" rejection (see the request-scope
-// describe block below) with zero mocking, and the handful of tests that
-// need an inbound header value can override it per-case with
-// mockResolvedValueOnce.
 vi.mock('next/headers', async (importOriginal) => {
   const actual = await importOriginal<typeof NextHeadersModule>();
 
   return { ...actual, headers: vi.fn(actual.headers) };
 });
 
-// client.ts is the one module in this migration with genuinely
-// new logic: every /api/auth/* route handler test mocks getPactAuthClient
-// at the module boundary (see app/api/auth/login/route.test.ts and
-// friends), so none of them exercise the request-building, response
-// normalisation, or HTTP-status-to-ConnectError-code mapping this module
-// now owns. These tests cover that gap directly against a stubbed
-// `fetch`.
 const jsonResponse = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), {
     status,
@@ -67,9 +55,6 @@ describe('getPactAuthClient', () => {
       email: 'a@example.com',
       password: 'hunter2',
     });
-    // Fields absent from the gateway's response come back as the same
-    // zero values the old protobuf client always returned (never
-    // undefined) - every route handler reads these unconditionally.
     expect(result).toEqual({
       sessionToken: 'tok',
       refreshToken: '',
@@ -101,12 +86,6 @@ describe('getPactAuthClient', () => {
     ).resolves.toBeUndefined();
   });
 
-  // pact-auth only issues recovery codes at passkey enrollment the first
-  // time an account has none - the response omits recoveryCodes entirely
-  // when it doesn't. finishPasskeyRegistration must preserve that absence
-  // rather than collapsing it to an empty array (see
-  // AuthFinishPasskeyRegistrationResult's docstring), since the UI treats
-  // "no field" and "an empty batch" as different things.
   describe('finishPasskeyRegistration recovery codes', () => {
     it('passes recoveryCodes through when pact-auth issues them', async () => {
       fetchMock.mockResolvedValue(
@@ -165,11 +144,6 @@ describe('getPactAuthClient', () => {
     expect((err as ConnectError).code).toBe(expectedCode);
   });
 
-  // pact-gateway's error bodies now carry a stable `code` slug
-  // on every gRPC-mapped error path. authRequest prefers that
-  // slug over the HTTP-status mapping above, since status alone can't
-  // distinguish InvalidArgument/FailedPrecondition/OutOfRange - they all
-  // share HTTP 400 on the wire.
   describe('gateway error-body code mapping', () => {
     it('prefers a known body code over the status mapping (failed_precondition on 400)', async () => {
       fetchMock.mockResolvedValue(
@@ -260,9 +234,6 @@ describe('getPactAuthClient', () => {
     });
   });
 
-  // Something in front of the gateway (CDN challenge, proxy error page,
-  // access gate) can answer with markup. That body must never become the
-  // user-visible message, and must never be logged.
   describe('unexpected upstream responses', () => {
     const html = '<html><body>Just a moment... cf-challenge</body></html>';
     let warnSpy: ReturnType<typeof vi.spyOn>;
@@ -416,9 +387,6 @@ describe('getPactAuthClient', () => {
     });
   });
 
-  // The MFA passkey step-up mirrors beginPasskeyLogin/
-  // finishPasskeyLogin's request shape exactly, plus the mfaToken every
-  // mfa_token-scoped RPC carries.
   it('beginMfaPasskey posts mfaToken to /mfa/passkey/begin', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse({ ceremonyId: 'cer-1', optionsJson: { challenge: 'abc' } })
@@ -452,17 +420,8 @@ describe('getPactAuthClient', () => {
     });
   });
 
-  // pact-gateway keys its per-IP rate buckets on the right-most
-  // X-Forwarded-For hop, so authRequest forwards its best determination of
-  // the end-user's client IP - read via next/headers - as that one hop.
   describe('client IP forwarding', () => {
     it('sends no X-Forwarded-For header outside a request scope, which is the default here', async () => {
-      // No mockResolvedValueOnce override: this hits the real next/headers
-      // implementation, which rejects with "called outside a request
-      // scope" in this test environment (see the module-level vi.mock
-      // above) - exactly the no-op path the try/catch in client.ts exists
-      // for. None of the tests above needed to know this module reads
-      // next/headers at all.
       fetchMock.mockResolvedValue(jsonResponse({ sessionToken: 'tok' }));
 
       await getPactAuthClient().login({
@@ -508,12 +467,6 @@ describe('getPactAuthClient', () => {
       );
     });
 
-    // authRequest builds a fresh outbound Headers object on every call, so
-    // it never has a pre-existing X-Forwarded-For value to protect in
-    // practice today. This locks in the append-not-replace invariant on
-    // the shared helper authRequest relies on for that value, directly,
-    // so it can never regress even if a future outbound header source is
-    // added.
     it('append-not-replace: the shared helper appends after an existing outbound value rather than replacing it', () => {
       expect(appendForwardedFor('203.0.113.5', '70.41.3.18')).toBe(
         '203.0.113.5, 70.41.3.18'

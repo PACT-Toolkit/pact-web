@@ -81,9 +81,6 @@ describe('decodeAuditEventVariant', () => {
 
 describe('AUDIT_TOPIC_REGISTRY', () => {
   it('decodes every registered topic to its matching variant kind', () => {
-    // One representative payload per registered topic, exercising the
-    // registry lookup path in decodeAuditEventVariant end to end
-    // rather than just the decoder in isolation.
     const samples: Record<keyof typeof AUDIT_TOPIC_REGISTRY, string> = {
       'pact.auth': JSON.stringify({ event_id: 'login_succeeded' }),
       'pact.account': JSON.stringify({ event_id: 'consent_recorded' }),
@@ -102,9 +99,6 @@ describe('AUDIT_TOPIC_REGISTRY', () => {
 
 describe('AUDIT_TOPIC_OPTIONS', () => {
   it('preserves the exact previous dropdown order and labels', () => {
-    // Frozen expectation of AuditWorkbench's hand-written TOPIC_OPTIONS
-    // before it was derived from AUDIT_TOPIC_REGISTRY -- guards against the
-    // registry-driven dropdown silently reordering or relabeling.
     expect(AUDIT_TOPIC_OPTIONS).toEqual([
       { value: '', label: 'All topics' },
       { value: 'pact.auth', label: 'pact.auth (sign-in / passkey / MFA)' },

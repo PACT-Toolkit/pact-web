@@ -21,9 +21,6 @@ function makeRun(overrides: Partial<BenchmarkRun>): BenchmarkRun {
   };
 }
 
-// Regression guard: same "Select a run to inspect." bug as
-// BenchmarkCategoryChart (see that test file's docblock) -- `isLoading` now
-// disambiguates "runs still fetching" from "fetch settled, zero runs."
 describe('BenchmarkStageLatencyChart empty states', () => {
   it('shows a loading placeholder while runs are still being fetched', () => {
     render(<BenchmarkStageLatencyChart run={undefined} isLoading={true} />);

@@ -2,21 +2,11 @@ import { expect, test } from '@playwright/test';
 
 import { makeAxeBuilder } from '../../../../playwright/axe-fixture';
 
-// Coverage: a live redactor console (verdict, engine, span count,
-// expandable span detail) sourced from pact.decisions events, plus an
-// ad-hoc test panel that runs pasted text through /v1/check and renders
-// the masked preview + span table. createRedactorMockData seeds 30 rows
-// cycling through pass_through and redacted scenarios so this spec
-// exercises the record list, pagination, and the span-detail toggle.
 test.describe('Redactor console', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/redactor');
     await expect(page.getByTestId('redactor-workbench')).toBeVisible();
 
-    // Wait for the first seeded record, not just the container -- the
-    // container renders before hydration finishes and before the SWR fetch
-    // resolves, so interacting immediately after it appears would race
-    // React's event handlers attaching.
     await expect(
       page.getByTestId('redactor-record-card').first()
     ).toBeVisible();
@@ -30,10 +20,6 @@ test.describe('Redactor console', () => {
     await expect(cards.first()).toContainText(/pass_through|redacted/);
     await expect(cards.first()).toContainText(/\d+ spans?/);
 
-    // Engine attribution only exists on rows where a stage claimed the
-    // decision (see redactor.ts's scenario docblocks) -- a clean
-    // pass-through carries no engine, so assert the badge on a redacted
-    // row, which pact-gateway always attributes to the redactor engine.
     const redactedCard = cards.filter({ hasText: 'redacted' }).first();
     await expect(redactedCard).toContainText('redactor');
 
@@ -112,13 +98,6 @@ test.describe('Redactor console', () => {
     await expect(resultPane).toContainText('0 spans');
   });
 
-  // Content that trips the filter stage (stage 1, upstream of the
-  // redactor at stage 4) blocks the pipeline before the redactor ever runs --
-  // the mock /v1/check handler mirrors the real gateway's halt-on-first-block
-  // stage loop (test_lab/mock/handlers/test_lab.ts's `!blocked ?
-  // runRedactor(content) : undefined`), so this phrase deterministically
-  // reproduces the 200/decision:block/no-redactor shape observed with
-  // filter_hostile and consensus_enforced in dev:real.
   test('ad-hoc test panel renders the not-run state when the pipeline halts before the redactor stage', async ({
     page,
   }) => {

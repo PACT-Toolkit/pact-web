@@ -13,7 +13,6 @@ import { formatRunDate } from '@/src/framework/format/run_timestamp';
 export const DashboardBenchmarkWidget = () => {
   const { runs, isLoading, error } = useBenchmarkRuns('all');
 
-  // useBenchmarkRuns sorts ascending by ran_at, so the newest run is last.
   const latest = runs.at(-1);
 
   return (

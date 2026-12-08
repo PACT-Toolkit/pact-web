@@ -11,10 +11,6 @@ const palette: Record<FileStatus, string> = {
   deleted: 'bg-muted text-muted-foreground line-through',
 };
 
-// Accepts the raw wire status (a free-form string per FilesFileResponse) so
-// callers don't need to pre-narrow it -- an unrecognised value still renders
-// as plain text with the neutral fallback style, rather than the component
-// requiring a FileStatus its caller may not actually have.
 export const FilesStatusBadge = ({ status }: { status: string }) => {
   const cls = isFileStatus(status)
     ? palette[status]

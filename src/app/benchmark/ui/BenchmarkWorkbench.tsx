@@ -32,8 +32,6 @@ export const BenchmarkWorkbench = () => {
   const [jobId, setJobId] = useState<string | null>(null);
   const [isUploadSubmitting, setIsUploadSubmitting] = useState(false);
   const [isImportSubmitting, setIsImportSubmitting] = useState(false);
-  // One state, so only one banner shows at a time; `source` places it under
-  // the card that produced it.
   const [submitError, setSubmitError] = useState<{
     source: 'upload' | 'import';
     message: string;
@@ -57,7 +55,6 @@ export const BenchmarkWorkbench = () => {
     try {
       const response = await submitBenchmarkJob({
         corpus_jsonl: corpusText,
-        // Omitted, not false, when off: the gateway reads absence as false.
         ...(ablation ? { ablation: true } : {}),
       });
       if (response.status !== 202) {

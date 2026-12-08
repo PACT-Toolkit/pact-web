@@ -6,24 +6,6 @@ import { fileURLToPath } from 'node:url';
 import { ESLint, type Linter } from 'eslint';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-// Regression canary: import-x/no-cycle silently skipped every
-// .ts/.tsx file because eslint-plugin-import-x reads its own
-// `import-x/parsers` settings key, not the legacy `import/parsers` key that
-// eslint-config-next populates. A seeded mutual-import cycle produced zero
-// detections until the `import-x/parsers` bridge in
-// eslint.config.mjs was added. Nothing else in CI would notice a regression - a
-// plugin update changing how parser settings are read, or a config refactor
-// dropping the bridge, would leave lint green while cycle detection quietly
-// stopped covering TypeScript. This test lints a deliberate mutual-import
-// fixture through the REAL project ESLint config (not a hand-built one) and
-// fails loudly if the bridge ever goes inert.
-//
-// The fixtures live in a scratch directory created under the repo root
-// (never committed - see .gitignore's deny-by-default allowlist, and it is
-// removed in afterAll regardless). A repo-root location - rather than the
-// OS temp directory - matters here: ESLint's flat config matches `files`
-// globs against paths relative to the config's own directory, and a fixture
-// living outside that tree risks being silently unmatched instead of linted.
 const REPO_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../..'
@@ -47,7 +29,6 @@ describe('ESLint import-x/no-cycle TypeScript bridge', () => {
     fs.mkdirSync(cycleDir);
     fs.mkdirSync(brokenDir);
 
-    // Deliberate mutual import cycle: a.ts imports b.ts, b.ts imports a.ts.
     fs.writeFileSync(
       path.join(cycleDir, 'a.ts'),
       "import { valueB } from './b';\n\nexport const valueA = 1 + valueB;\n"
@@ -57,9 +38,6 @@ describe('ESLint import-x/no-cycle TypeScript bridge', () => {
       "import { valueA } from './a';\n\nexport const valueB = 1 + valueA;\n"
     );
 
-    // Same shape with the cycle broken - b.ts still depends on a.ts, but
-    // a.ts no longer depends on b.ts. Proves the assertion below is not
-    // vacuous: import-x/no-cycle only fires when there is an actual cycle.
     fs.writeFileSync(
       path.join(brokenDir, 'a.ts'),
       'export const valueA = 1;\n'
@@ -87,13 +65,6 @@ describe('ESLint import-x/no-cycle TypeScript bridge', () => {
 
     cycleMessages = cycleResults.flatMap((result) => result.messages);
     brokenCycleMessages = brokenResults.flatMap((result) => result.messages);
-    // Loading eslint-config-next, typescript-eslint, the boundaries plugin and
-    // the typescript resolver's tsconfig program is the dominant cost here,
-    // not the two-file lint itself (the rules take well under a second).
-    // That load is disk- and CPU-bound: 20 s to 90 s measured on an idle-ish
-    // Windows machine and far more under a starved CPU. This is a
-    // known-slow-by-design guard, so the hook carries its own 5-minute
-    // budget instead of the default; the tests below are plain assertions.
   }, 300_000);
 
   afterAll(() => {

@@ -7,16 +7,6 @@ import {
 } from '@/src/framework/decisions/pipeline_stage';
 import { formatDurationMs } from '@/src/framework/format/format_duration_ms';
 
-// Compact, read-only per-stage strip: one chip per pipeline stage
-// that fired on this request, the blocking stage picked out in red -- the
-// same at-a-glance stage attribution the Test Lab's pipeline card gives an
-// interactive run, applied to an audit row that only ever renders once.
-// Callers resolve `stages` from whichever wire type they hold (audit's
-// DecisionPayload today; see audit_decision_stage_strip.ts) -- this
-// component only knows the closed stage-id vocabulary, a blocked flag and an
-// optional per-stage duration (the Test Lab omits it),
-// mirroring CausalSpanList's loosely-typed-prop precedent so it never needs
-// to import either wire contract.
 export const StageStrip = ({
   stages,
   testId,

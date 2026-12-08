@@ -12,18 +12,10 @@ import {
 
 type CountDisplayProps = {
   count: number;
-  // Flips once the split-text reveal of "0%" has finished playing. Before
-  // it flips, we render the staggered motion glyphs; after, we render a
-  // plain `{count}%` so subsequent ticks don't re-trigger the entry
-  // animation. Reduced-motion users start with it already `true`.
   splitTextDone: boolean;
   prefersReducedMotion: boolean;
 };
 
-// The percent block - animated split-text intro, live count, then a slide-
-// down exit. Designed to be wrapped by an `<AnimatePresence>` in the
-// orchestrator with `{!ready && <CountDisplay … />}` so the exit fires
-// when the count completes.
 export const CountDisplay = ({
   count,
   splitTextDone,

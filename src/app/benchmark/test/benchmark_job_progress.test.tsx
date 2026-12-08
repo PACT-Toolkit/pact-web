@@ -23,8 +23,6 @@ describe('BenchmarkJobProgress', () => {
     const notice = screen.getByTestId('benchmark-job-poll-notice');
     expect(notice).toHaveTextContent('Still in progress');
     expect(notice).toHaveTextContent('HTTP 429');
-    // The progress card itself keeps rendering underneath the notice - the
-    // job is still running, not replaced by a terminal error state.
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
 
@@ -40,9 +38,6 @@ describe('BenchmarkJobProgress', () => {
       ) as ReactNode
     );
 
-    // No successful response has ever arrived for this job, so the notice
-    // must not claim it's "still in progress" - see the
-    // regression this branch guards against.
     const notice = screen.getByTestId('benchmark-job-poll-notice');
     expect(notice).toHaveTextContent('Waiting for the job status');
     expect(notice).toHaveTextContent('HTTP 429');
@@ -155,7 +150,6 @@ describe('BenchmarkJobProgress', () => {
 
     expect(screen.getByTestId('benchmark-job-not-found')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-    // BenchmarkJobProgress truncates the job id to its first 12 characters.
     expect(screen.getByText(/job-unknown-/)).toBeInTheDocument();
   });
 

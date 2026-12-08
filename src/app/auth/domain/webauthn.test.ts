@@ -4,12 +4,6 @@ import { ApiError } from '@/src/framework/auth/pact_auth/web_mutations';
 
 import { completeMfaWithPasskey, PasskeyError } from './webauthn';
 
-// completeMfaWithPasskey is the one webauthn.ts ceremony with logic that
-// needs direct coverage: the finish route's failure
-// carries a { code, error } body that AuthLoginMfaChallengeForm's catch
-// block needs to redirect on, same as the TOTP path - see the function's
-// own docblock. signInWithPasskey/enrollPasskey above it are untouched and
-// stay covered by mock-mode E2E only, consistent with the rest of this file.
 const jsonResponse = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), {
     status,
@@ -98,8 +92,6 @@ describe('completeMfaWithPasskey', () => {
 
     expect(err).toBeInstanceOf(PasskeyError);
     expect((err as PasskeyError).code).toBe('cancelled');
-    // Cancelling before a finish call must never reach the server - the
-    // mfa_token stays alive, which is the whole point of the cancel path.
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

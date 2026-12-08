@@ -220,12 +220,10 @@ describe('compareRuns with a zero-denominator run', () => {
     expect(byKey.detection_rate.delta).toBeNull();
     expect(byKey.detection_rate.deltaDirection).toBe('neutral');
 
-    // Both sides have benign rows, so the FP-rate delta is still defined.
     expect(byKey.fp_rate.baselineDefined).toBe(true);
     expect(byKey.fp_rate.candidateDefined).toBe(true);
     expect(byKey.fp_rate.delta).not.toBeNull();
 
-    // Latency never depends on counts.
     expect(byKey.p50_latency.delta).not.toBeNull();
   });
 });
@@ -236,10 +234,6 @@ describe('comparisonDeltaBars', () => {
   });
 
   it('scales each metric relative to the largest |delta| within its own unit (percent vs ms)', () => {
-    // Percent-format deltas (0.01-0.1 raw) and ms-format deltas (tens-to-
-    // hundreds raw) are normalized within their own group, not against each
-    // other - otherwise a detection-rate swing would render as an invisible
-    // sliver next to any latency change, however small.
     const baseline = makeRun({
       id: 'a',
       detection_rate: 0.8,
@@ -249,10 +243,10 @@ describe('comparisonDeltaBars', () => {
     });
     const candidate = makeRun({
       id: 'b',
-      detection_rate: 0.9, // +0.1 (largest absolute delta within percent)
-      fp_rate: 0.04, // -0.01
-      p50_latency: 150, // +50 (largest absolute delta within ms)
-      p99_latency: 400, // +0
+      detection_rate: 0.9,
+      fp_rate: 0.04,
+      p50_latency: 150,
+      p99_latency: 400,
     });
 
     const bars = comparisonDeltaBars(compareRuns(baseline, candidate));
@@ -416,8 +410,6 @@ describe('runOptionLabel', () => {
 });
 
 describe('unscored share', () => {
-  // 1,000 attacks + 1,000 benign = every row the run touched; the unscored
-  // rows sit inside them (an allow nothing blocked), not on top.
   const runWithUnscored = (unscored: number): BenchmarkRun =>
     makeRun({
       counts: {
@@ -442,19 +434,17 @@ describe('unscored share', () => {
   });
 
   it('is the unscored rows over every row the run touched', () => {
-    // 300 / (1000 + 1000) = 15 %.
     expect(unscoredShare(runWithUnscored(300))).toBeCloseTo(300 / 2000);
   });
 
   it('keeps both rates quotable below the limit', () => {
-    const run = runWithUnscored(100); // 100 / 2000 = 5 %
+    const run = runWithUnscored(100);
 
     expect(detectionRateDefined(run)).toBe(true);
     expect(fpRateDefined(run)).toBe(true);
   });
 
   it('keeps both rates quotable exactly at the limit', () => {
-    // 900 + 900 rows of which 180 are unscored: 180 / 1,800 is exactly 10 %.
     const run = makeRun({
       counts: {
         requeues: 0,
@@ -497,7 +487,6 @@ describe('unscored share', () => {
     expect(byKey.detection_rate.delta).toBeNull();
     expect(byKey.detection_rate.deltaDirection).toBe('neutral');
     expect(byKey.fp_rate.delta).toBeNull();
-    // Latency is measured per answered request and stays comparable.
     expect(byKey.p50_latency.delta).not.toBeNull();
   });
 
@@ -534,7 +523,6 @@ describe('notQuotableReasons', () => {
   });
 
   it('names the candidate and its unscored share when only it is over the limit', () => {
-    // 300 / 2,000 = 15.0 %.
     expect(notQuotableReasons(makeRun({}), overLimit)).toEqual([
       'Candidate: 15.0% of rows unscored (limit 10.0%) - detection and false-positive rates are not quotable.',
     ]);

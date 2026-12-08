@@ -2,21 +2,10 @@ import { expect, test } from '@playwright/test';
 
 import { makeAxeBuilder } from '../../../../playwright/axe-fixture';
 
-// Covers the consensus-mode gaps: the console previously
-// had no seeded consensus-bearing decisions at all (empty state only) and
-// no pagination once it did. createConsensusMockData seeds 30 rows cycling
-// through every consensus_flags.ts scenario (SPLIT / NO QUORUM / FAIL-OPEN
-// / LOW CONFIDENCE / clean), so this spec exercises votes, quorum, request
-// latency, the flagged-only filter, real pagination, and the new
-// raw-payload toggle.
 test.describe('Consensus console', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/consensus');
     await expect(page.getByTestId('consensus-workbench')).toBeVisible();
-    // Wait for the first seeded record, not just the container -- the
-    // container renders before hydration finishes and before the SWR fetch
-    // resolves, so interacting immediately after it appears would race
-    // React's event handlers attaching.
     await expect(
       page.getByTestId('consensus-record-card').first()
     ).toBeVisible();

@@ -15,8 +15,6 @@ export const TestLabResultNode = ({
   decision?: 'allow' | 'block';
   latency?: number;
   reason?: string;
-  // Set only for a block that no visualised stage claims (cel_rule_fired,
-  // policy_token_denied) -- see resultCausalSpans in test_lab_check.ts.
   causalSpans?: { start?: number; end?: number }[];
   onSave: () => void;
   saveState: SaveState;
@@ -49,8 +47,6 @@ export const TestLabResultNode = ({
     )}
     {reason && (
       <span className="break-words font-mono text-xs text-muted-foreground">
-        {/* Break only after an underscore so a reason code wraps between
-            whole segments (classifier_ / input_ / too_ / large). */}
         {reason.split('_').map((segment, index, segments) => (
           <Fragment key={index}>
             {segment}

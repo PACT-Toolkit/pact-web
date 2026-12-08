@@ -2,20 +2,10 @@ import { expect, test } from '@playwright/test';
 
 import { makeAxeBuilder } from '../../../../playwright/axe-fixture';
 
-// Covers the audit-mode gaps: every topic the activity
-// explorer offers now has seeded mock data (previously only pact.decisions
-// did, so /audit rendered hollow under dev:mock for every other topic),
-// pact.policy still honestly resolves to empty, the raw-payload fallback
-// works for a decoded topic, and pact.decisions rows surface request
-// latency in their expanded insights.
 test.describe('Audit activity log', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/audit');
     await expect(page.getByTestId('audit-workbench')).toBeVisible();
-    // Wait for the first seeded row, not just the container -- the
-    // container renders before hydration finishes and before the SWR fetch
-    // resolves, so interacting immediately after it appears would race
-    // React's event handlers attaching.
     await expect(page.getByTestId('audit-row').first()).toBeVisible();
   });
 
@@ -152,7 +142,6 @@ test.describe('Audit activity log', () => {
     await expect(page.getByTestId('audit-control-filter-hint')).toHaveText(
       'Set both framework and control id'
     );
-    // Half-set sends neither param, so the list is unchanged.
     await expect(rows).toHaveCount(unfiltered);
 
     await page.getByTestId('audit-control-id-input').fill('LLM02');
@@ -168,13 +157,6 @@ test.describe('Audit activity log', () => {
 
   test('has no accessibility violations', async ({ page }) => {
     const results = await makeAxeBuilder(page).analyze();
-    // The duplicate <main> landmark (landmark-no-duplicate-main /
-    // landmark-unique / landmark-main-is-top-level) was fixed by changing per-page <main>
-    // wrappers to <div>, since app/(app)/layout.tsx's SidebarInset already owns
-    // the page's <main> landmark. The remaining "region"
-    // violation was fixed by giving the shadcn Sidebar primitive
-    // (src/components/ui/sidebar.tsx) a <nav aria-label="Primary"> landmark,
-    // so every sidebar link/label is now contained by a landmark.
     expect(results.violations).toEqual([]);
   });
 });

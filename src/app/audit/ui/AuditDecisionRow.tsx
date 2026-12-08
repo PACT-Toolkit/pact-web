@@ -13,10 +13,6 @@ import {
   decisionTrafficBucket,
 } from '@/src/lib/decisions/traffic_source';
 
-// Synthetic-origin badge text: the friendly bucket label for the sources
-// this fleet knows (Test Lab, Benchmark), the raw declared value for anything
-// else -- in an audit trail the verbatim tag is more useful than a generic
-// "Other synthetic".
 const trafficBadgeText = (payload: DecisionPayload): string => {
   const bucket = decisionTrafficBucket(payload);
 
@@ -25,17 +21,6 @@ const trafficBadgeText = (payload: DecisionPayload): string => {
     : TRAFFIC_BUCKET_LABELS[bucket];
 };
 
-// Row renderer for pact.decisions -- the allow/block/canceled engine calls. Badges
-// surface the decision itself plus the reason and classifier label, since
-// those are what an operator scans for first; everything else lives in
-// AuditDecisionInsights behind the expand toggle. Declared synthetic traffic
-// (traffic_source) gets an origin badge; undeclared rows are real
-// client traffic and stay unbadged. A blocked decision that carries `engine`
-// gets a monochrome "blocked by <engine>" badge so the deciding
-// stage is visible without expanding, plus a per-stage strip (Test Lab
-// parity) showing every stage that fired with the blocker picked
-// out in red -- rows without `engine` (older payloads, or a decision the
-// gateway didn't attribute) render unchanged: no badge, no strip.
 export const AuditDecisionRow = ({
   event,
   payload,

@@ -31,18 +31,6 @@ export const runtime = 'nodejs';
 
 type Body = { code?: unknown; isRecovery?: unknown };
 
-// POST /api/auth/mfa/verify
-// Body: { code: string, isRecovery?: boolean }
-//
-// Completes the password+TOTP login flow. Picks the mfa_token out of the
-// httpOnly cookie set by /api/auth/login on the MFA-required branch, so
-// the client never sees nor relays the challenge token directly.
-//
-// On success: writes the real pact_session cookie, clears pact_mfa_token,
-// and returns { ok: true, userId }. On failure: deletes pact_mfa_token
-// (the challenge is single-use; pact-auth marks it consumed even on a
-// bad code, so we can't keep it around). The form should redirect back
-// to /login with the appropriate error code.
 export const POST = async (req: NextRequest) => {
   const mfaToken = await getMfaToken();
   if (!mfaToken) {
@@ -61,9 +49,6 @@ export const POST = async (req: NextRequest) => {
   }
   const isRecovery = body.isRecovery === true;
 
-  // Light client-side format check. pact-auth validates server-side, but
-  // shaving an obvious typo here avoids burning a single-use challenge
-  // token on a code that can never be valid.
   const normalized = body.code.replace(/\s+/g, '').trim();
   if (!isRecovery && !/^\d{6}$/.test(normalized)) {
     return NextResponse.json(
@@ -84,10 +69,6 @@ export const POST = async (req: NextRequest) => {
     );
   }
 
-  // Dev:mock has no gRPC layer to fake pact-auth against - see
-  // src/framework/auth/pact_auth/mock.ts. The mock MFA-required branches on
-  // /api/auth/login and /api/auth/reset-password stash this sentinel token
-  // instead of a real one; any correctly-formatted code completes the demo.
   if (isMock() && mfaToken === MOCK_MFA_CHALLENGE_TOKEN) {
     const res = NextResponse.json({ ok: true, userId: MOCK_USER_ID });
     res.cookies.set(mockSessionCookie());
@@ -112,23 +93,12 @@ export const POST = async (req: NextRequest) => {
 
   const res = NextResponse.json({ ok: true, userId: resp.userId });
   setSessionCookies(res, resp);
-  // The challenge is one-shot and now consumed server-side.
   res.cookies.delete(MFA_TOKEN_COOKIE);
-  // The client already read this into `returnTo` when it rendered
-  // /login/mfa; clear it so a stale tab can't linger with it past the
-  // challenge's own lifetime.
   res.cookies.delete(OAUTH_RETURN_TO_COOKIE);
 
   return res;
 };
 
-// pact-auth packs two distinct failures under Code.Unauthenticated:
-// "invalid MFA code" (user mistyped - let them try again) and
-// "MFA challenge invalid or expired" (token revoked / TTL hit - they
-// need to re-enter their password). We split them by raw message so
-// the form can offer the right next step. Everything else - including the
-// generic fallback for a code this route doesn't special-case - defers to
-// mapPactAuthError instead of hand-rolling a second default mapping.
 const verifyErrorResponse = (err: unknown): NextResponse => {
   if (err instanceof ConnectError) {
     switch (err.code) {
@@ -137,8 +107,6 @@ const verifyErrorResponse = (err: unknown): NextResponse => {
           return challengeExpiredResponse();
         }
 
-        // Wrong code: keep the cookie in place so the user can retry
-        // without re-entering their password.
         return NextResponse.json(
           {
             error: 'That code didn’t match. Try again.',
@@ -164,14 +132,6 @@ const verifyErrorResponse = (err: unknown): NextResponse => {
           { status: 429 }
         );
       case Code.FailedPrecondition: {
-        // pact-auth returns this when there's no usable authenticator factor
-        // to verify the code against - either the account has none enrolled
-        // (it reached this step some other way, e.g. a passkey-only account
-        // that still has 2FA required) or the enrolled factor can no longer
-        // be read and needs re-enrolling. The gateway collapses both to the
-        // same constant message, so we can't tell them apart here - retrying
-        // the code can never succeed either way, so the challenge is cleared
-        // too.
         const res = NextResponse.json(
           {
             error:

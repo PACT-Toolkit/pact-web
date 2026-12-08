@@ -1,26 +1,8 @@
 name: Vendored API spec staleness check
 
-# Weekly check that the vendored API specs under schema/*/ (pulled from
-# pact-gateway / pact-contracts by scripts/api-download.mjs) still match what
-# those repos currently publish. The per-PR CI checks in ci.yml only prove
-# src/__codegen__ matches whatever is already vendored - they cannot see a
-# spec that changed upstream after the last `pnpm api:update`. This workflow
-# closes that gap on a schedule instead of failing a red/unrelated PR build:
-# on drift it opens (or refreshes) a single tracked issue rather than
-# blocking anything.
-#
-# Requires a `VENDOR_CHECK_TOKEN` repository secret: a fine-grained GitHub
-# PAT, read-only, scoped to Contents on the private PACT-Toolkit/pact-gateway
-# and PACT-Toolkit/pact-contracts repos (whichever schema/*/services.config.json
-# entries reference - see schema/*/services.config.json for the current set).
-# The default GITHUB_TOKEN cannot read those repos, so this must be
-# provisioned and added under Settings > Secrets and variables > Actions
-# before this workflow can succeed; until then every scheduled run fails at
-# the download step, which is a visible signal that the token is missing.
-
 on:
   schedule:
-    - cron: '0 7 * * 1' # every Monday at 07:00 UTC
+    - cron: '0 7 * * 1'
   workflow_dispatch:
 
 permissions:

@@ -74,7 +74,6 @@ describe('BenchmarkTimingCompleteness', () => {
       'data-state',
       'pass'
     );
-    // A layer with no signal reads as 0, not as a failure.
     expect(screen.getByTestId('timing-layer-consensus')).toHaveAttribute(
       'data-state',
       'pass'

@@ -1,44 +1,4 @@
 #!/usr/bin/env bash
-#
-# dev-lan.sh - Next.js dev server bound to all interfaces (0.0.0.0)
-# so a phone on the same Wi-Fi can reach the laptop. Plain HTTP by
-# default; pass `--https` for an mkcert-issued LAN cert (required for
-# WebAuthn / passkeys, optional for everything else).
-#
-# Three things have to all be right for phone-on-Wi-Fi to work:
-#
-#   1. The dev server must LISTEN on 0.0.0.0, not localhost. (Next.js
-#      defaults to localhost-only - that's the #1 cause of "site can't
-#      be reached" on the phone.) We pass `-H 0.0.0.0` below.
-#
-#   2. The macOS firewall must allow incoming connections to Node.
-#      First run typically prompts; if you said "Deny" once and now
-#      can't undo it:
-#        System Settings → Network → Firewall → Options → remove `node`.
-#      If "Block all incoming connections" is on, this won't work at
-#      all - turn it off for the duration of dev.
-#
-#   3. The email-link host must be a LAN URL the phone can actually
-#      reach. We force that by exporting PACT_AUTH_DEFAULT_RETURN_TO
-#      below, so any register call - even from http://localhost - pins
-#      the link to the LAN host. defaultReturnTo() prefers the env var
-#      over the inbound Host header.
-#
-# HTTPS variant adds a 4th requirement: the phone must trust the
-# mkcert CA covering the LAN IP. Get the CA via `mkcert -CAROOT`,
-# AirDrop the rootCA.pem to the phone, install the profile, then
-# enable trust in:
-#   iOS:     Settings → General → About → Certificate Trust Settings
-#   Android: Settings → Security → Install from storage
-#
-# Usage:
-#   pnpm dev:lan          # plain HTTP - email verify / password reset
-#   pnpm dev:https:lan    # mkcert + HTTPS - also unlocks passkeys
-#
-# Overrides:
-#   LAN_IP=192.168.x.x    pnpm dev:lan      # force a specific IP
-#   LAN_PORT=3001         pnpm dev:lan      # different port
-#   ENV_FILE=./env/local.env pnpm dev:lan   # MSW mock-mode (rare)
 
 set -euo pipefail
 
@@ -50,12 +10,7 @@ case "${1:-}" in
 esac
 
 PORT="${LAN_PORT:-3000}"
-# Default to env/local-real.env: LAN dev with a phone only makes sense
-# against real pact-auth + pact-notify - mock-mode would never emit a
-# verify-email Kafka event in the first place. Override via ENV_FILE.
 ENV_FILE="${ENV_FILE:-./env/local-real.env}"
-
-# ---- LAN IP detection -------------------------------------------------------
 
 detect_lan_ip() {
   if [[ -n "${LAN_IP:-}" ]]; then
@@ -84,8 +39,6 @@ if [[ -z "${LAN_IP}" ]]; then
   echo "Could not auto-detect LAN IP. Re-run with LAN_IP=192.168.x.x pnpm run dev:lan" >&2
   exit 1
 fi
-
-# ---- HTTPS bits (cert minting), only when --https -------------------------
 
 CERT_DIR="certificates"
 CERT_FILE="${CERT_DIR}/localhost.pem"
@@ -129,16 +82,11 @@ EOM
   fi
 fi
 
-# ---- returnTo pinning + banner --------------------------------------------
-
 SCHEME="http"
 if [[ "${USE_HTTPS}" -eq 1 ]]; then
   SCHEME="https"
 fi
 
-# Pin every auth flow's returnTo to the LAN URL - without this, opening
-# http(s)://localhost:PORT/register on the laptop produces an email with a
-# localhost link that the phone resolves to itself ("site can't be reached").
 export PACT_AUTH_DEFAULT_RETURN_TO="${SCHEME}://${LAN_IP}:${PORT}/dashboard"
 
 CURL_FLAGS=""
@@ -181,8 +129,6 @@ else
 EOM
 fi
 echo "────────────────────────────────────────────────────────────────────"
-
-# ---- start Next ------------------------------------------------------------
 
 if [[ "${USE_HTTPS}" -eq 1 ]]; then
   exec env-cmd -f "${ENV_FILE}" next dev --turbopack \

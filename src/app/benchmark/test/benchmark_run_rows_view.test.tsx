@@ -14,10 +14,6 @@ const renderView = (runId: string) =>
     </SWRTestProvider>
   );
 
-// Each test renders 50-row tables from the mock handlers and several tests
-// page or filter, which re-renders them. That takes one to three seconds on an
-// idle machine, so the 5 s default fails on a CPU-starved one. The timeout
-// is scoped to this view; the global default stays at 5 s.
 describe('BenchmarkRunRowsView', { timeout: 20_000 }, () => {
   it('renders the first page with the run metadata and a range caption', async () => {
     renderView('run-11');
@@ -87,8 +83,6 @@ describe('BenchmarkRunRowsView', { timeout: 20_000 }, () => {
     expect(screen.getByText('unscored')).toBeVisible();
     expect(screen.getByText('throttled')).toBeVisible();
     expect(screen.getByText('error')).toBeVisible();
-    // The fail-open allow of the unscored and throttled rows is not shown as
-    // a verdict; the only "allow" chip left is the errored row's expected label.
     expect(screen.getAllByText('allow')).toHaveLength(1);
   });
 
@@ -226,8 +220,6 @@ describe('BenchmarkRunRowsView degraded run', { timeout: 20_000 }, () => {
   describe('prompt preview toggle', () => {
     const restore: (() => void)[] = [];
 
-    // jsdom has no layout: report a clamped (scrollHeight > clientHeight) or a
-    // fitting paragraph for the prompt cells.
     const stubLayout = (clamped: boolean) => {
       const scroll = Object.getOwnPropertyDescriptor(
         HTMLElement.prototype,

@@ -6,10 +6,6 @@ import { SWRTestProvider } from '@/mocks/swr_test_provider';
 import { BenchmarkComparison } from '@/src/app/benchmark/ui/BenchmarkComparison';
 import type * as ChartModule from '@/src/components/ui/chart';
 
-// These tests cover the run pickers and the unscored flag, not the charts.
-// Recharts renders every axis, tick and series synchronously in jsdom, which
-// takes about half of each render and made the tests exceed the default
-// timeout on a loaded machine. The container renders nothing inside.
 vi.mock('@/src/components/ui/chart', async (importOriginal) => ({
   ...(await importOriginal<typeof ChartModule>()),
   ChartContainer: () => <div data-slot="chart" />,
@@ -32,7 +28,6 @@ describe('BenchmarkComparison run pickers', () => {
     });
     const baseline = screen.getByRole('combobox', { name: 'Baseline' });
 
-    // Defaults: newest run is the candidate, the one before it the baseline.
     expect(candidate).toHaveTextContent('deberta');
     expect(baseline).toHaveTextContent('stub');
   });
@@ -68,7 +63,6 @@ describe('BenchmarkComparison unscored flag', () => {
       expect(screen.getByTestId('benchmark-compare-candidate')).toBeVisible()
     );
 
-    // The seeded run-11 has 300 of its 2,000 rows unscored (15.0%).
     fireEvent.click(screen.getByTestId('benchmark-compare-candidate'));
     fireEvent.click(await screen.findByRole('option', { name: /2000 rows/ }));
 
@@ -85,7 +79,6 @@ describe('BenchmarkComparison degraded run', () => {
       expect(screen.getByTestId('benchmark-compare-candidate')).toBeVisible()
     );
 
-    // The seeded run-12 is degraded (30 of its 120 rows lost).
     fireEvent.click(screen.getByTestId('benchmark-compare-candidate'));
     const option = await screen.findByRole('option', {
       name: /120 rows.*degraded/,

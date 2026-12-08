@@ -30,24 +30,8 @@ interface BenchmarkStageLatencyChartProps {
   isLoading: boolean;
 }
 
-// Matches the latency trend chart's y-axis width:
-// wide enough for a single-line "2500 ms" tick without wrapping.
 const Y_AXIS_WIDTH = 72;
 
-/**
- * Per-stage p50/p99 latency for the run under inspection (the candidate run
- * picked in BenchmarkComparison - see that component for why this chart
- * reuses its picker instead of adding a third one). Bars are grouped, not
- * stacked - p50 and p99 aren't additive quantities. Hidden behind an empty
- * state when the run predates the per_layer breakdown.
- *
- * `isLoading` distinguishes "runs are still being fetched" from "the fetch
- * settled and there are zero runs" -- both look like `run === undefined` to
- * this component, but only the second one is a real "no data" state. No
- * picker is ever on screen here (BenchmarkComparison.tsx owns the only
- * picker, and this chart falls back to the newest run rather than exposing
- * a second one), so there is no copy that tells the user to "select a run."
- */
 export const BenchmarkStageLatencyChart = ({
   run,
   isLoading,

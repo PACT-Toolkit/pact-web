@@ -11,12 +11,6 @@ interface BenchmarkTrendRangeToggleProps {
   onChange: (value: TrendDateRange) => void;
 }
 
-/**
- * Shared date-range control for every chart driven by `useBenchmarkRuns` -
- * rendered once above the detection/FP and latency panels so both read the
- * same range instead of each owning (and potentially disagreeing on) its
- * own filter state.
- */
 export const BenchmarkTrendRangeToggle = ({
   value,
   onChange,

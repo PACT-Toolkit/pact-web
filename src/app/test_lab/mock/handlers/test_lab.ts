@@ -39,15 +39,6 @@ import {
 const TEST_LAB_RUN_DECISION_VALUES = new Set(['allow', 'block']);
 const TEST_LAB_RUN_STATUS_VALUES = new Set(['ok', 'error']);
 
-// validateSaveTestLabRunBody mirrors pact-gateway's POST
-// /v1/benchmark/testlab/runs validation (failed-run support,
-// schema/benchmark/swagger.yaml SaveTestLabRunRequest). content is always
-// required (internal/features/benchmark/handler.go's saveTestLabRun:
-// `req.Content == ""` -> "content is required"). Status defaults to "ok"
-// when omitted; an "ok" run still requires a non-empty decision from the
-// allow/block closed set (checked one layer deeper, in pact-benchmark's
-// SaveTestLabRun gRPC handler), while an "error" run may omit decision
-// entirely and instead carries a short error summary.
 const validateSaveTestLabRunBody = (
   body: Record<string, unknown>
 ): string | undefined => {
@@ -70,11 +61,6 @@ const validateSaveTestLabRunBody = (
   return undefined;
 };
 
-// validateSaveCorpusBody mirrors pact-gateway's POST /v1/benchmark/corpus
-// validation (internal/features/benchmark/handler.go's saveCorpus:
-// `req.Content == ""` -> "content is required"). No other field is
-// required on either the gateway's SaveCorpusRequest or pact-benchmark's
-// deeper SaveCorpusEntry gRPC check (_require_content in grpcserver.py).
 const validateSaveCorpusBody = (
   body: Record<string, unknown>
 ): string | undefined => (body.content ? undefined : 'content is required');
@@ -96,9 +82,6 @@ export const handlers: RequestHandler[] = [
     const content = body.content ?? '';
     const bypass = body._bypass_layers ?? [];
 
-    // Mirrors pact-gateway's validateTrafficSource: a declared
-    // traffic_source must match the decisions schema's pattern or the whole
-    // request is rejected before any stage runs.
     const trafficSource = body.traffic_source;
     if (trafficSource && !/^[a-z0-9_-]{1,32}$/.test(trafficSource)) {
       return HttpResponse.json(
@@ -109,10 +92,6 @@ export const handlers: RequestHandler[] = [
 
     await new Promise((r) => setTimeout(r, 120 + Math.random() * 80));
 
-    // The gateway's single input ceiling: over it, the request is refused
-    // with a 413 before any stage runs and audited as a block (the audit row
-    // below is the only trace of the content). Body is the generated
-    // BoundaryInputTooLargeResponse.
     if (exceedsGatewayInputCeiling(content)) {
       const requestId = `req-test-${uuidv4().slice(0, 6)}`;
       const createdAt = new Date().toISOString();
@@ -139,10 +118,6 @@ export const handlers: RequestHandler[] = [
       );
     }
 
-    // Reads the single stateful db.gatewayConfig row (made stateful so PATCH /v1/config/enforcement has something to mutate) --
-    // sandboxEnabled/diagnosticsEnabled/spotlightFormat aren't PATCH-writable
-    // fields, so this is equivalent to the old static-constant read, just
-    // sourced from the one shared row instead of a second copy.
     const gatewayConfig = db.gatewayConfig.findFirst(() => true)!;
     const vectorEnforcing = gatewayConfig.vectorEnforceMode === 'enforce';
     const classifierEnforcing =
@@ -150,25 +125,13 @@ export const handlers: RequestHandler[] = [
     const consensusInline = gatewayConfig.consensusMode === 'inline';
     const consensusThreshold = gatewayConfig.consensusThreshold ?? 0.55;
 
-    // The pipeline below mirrors pact-gateway's stage order and halt
-    // semantics byte-for-byte (internal/pipeline/service.go: "for _, st :=
-    // range s.stages { halt, err := st.run(...); if halt { break } }") --
-    // each stage below only runs once `blocked` is still false, exactly like
-    // the real Check loop stopping at the first halting stage. This is what
-    // makes dev:mock a faithful fixture for the reason-driven
-    // attribution logic (test_lab_check.ts's applyLiveLayers) rather than a
-    // parallel computation that could drift from real halt behaviour.
     let blocked = false;
     let reason: string | undefined;
 
-    // Stage 1: filter. `_bypass_layers` is a mock-only escape hatch (Test
-    // Lab's "pass through" re-run) -- the real gateway ignores it entirely.
     const filterBypassed = bypass.includes('filter');
     const filterResult = filterBypassed
       ? undefined
       : runFilter(content, body.kind);
-    // A suspicious verdict that vector enforcement does not promote to a
-    // block is a shadow match: the real response flags it `shadow`.
     const filterShadow =
       filterResult?.verdict === 'suspicious' && !vectorEnforcing;
     if (filterResult?.verdict === 'hostile') {
@@ -179,9 +142,6 @@ export const handlers: RequestHandler[] = [
       reason = 'filter_suspicious_enforced';
     }
 
-    // Stage 2: classifier -- tags only, never decides block itself, except
-    // that content above its input ceiling cannot be scanned: the gateway
-    // blocks it (fail closed, no verdict) in every mode.
     if (!blocked && exceedsClassifierCeiling(content)) {
       blocked = true;
       reason = 'classifier_input_too_large';
@@ -207,12 +167,8 @@ export const handlers: RequestHandler[] = [
           reason = 'consensus_enforced';
         }
       }
-      // Shadow consensusMode defers the vote entirely (matches the real
-      // gateway's DeferConsensusVote path) -- never blocks inline.
     }
 
-    // Stage 3: sandbox re-scan. Only runs if nothing upstream
-    // already halted the pipeline, same as the real gateway.
     const externalRefsResult = !blocked
       ? runSandboxProbe(
           body.external_refs,
@@ -221,27 +177,11 @@ export const handlers: RequestHandler[] = [
       : undefined;
     if (!blocked && sandboxBlocked(externalRefsResult)) {
       blocked = true;
-      // The mock's sandbox simulation (gateway.ts's refVerdict) only ever
-      // produces a 'hostile' verdict for a ref that sets `blocked` > 0 --
-      // 'external_ref_not_allowlisted' has no mock scenario today.
       reason = 'external_ref_hostile';
     }
 
-    // Stage 4: redactor. Runs only when nothing upstream halted, mirroring
-    // the real gateway's stage loop -- pact-redactor is bidirectional, but
-    // that only means it inspects both request/response content when it
-    // DOES run, not that it runs after an already-halted pipeline. Shared
-    // with createRedactorMockData's seed data via
-    // redactor/mock/data/redactor.ts so /redactor's ad-hoc test panel
-    // exercises the same detection logic as the live console.
     const redactorResult = !blocked ? runRedactor(content) : undefined;
 
-    // Stage 5 (virtual): the CEL rule engine, evaluated after
-    // every visualised stage per BLOCKING_STAGE_OF's comment in
-    // test_lab_check.ts -- only reached if nothing upstream already
-    // blocked. A fired CEL rule is deliberately never attributed to a
-    // visualised stage (no chip renders it; resultCausalSpans surfaces its
-    // diagnostics on the Result node instead).
     const celFired = !blocked && runCelRules(content);
     if (celFired) {
       blocked = true;
@@ -249,8 +189,6 @@ export const handlers: RequestHandler[] = [
     }
 
     const decision = blocked ? 'block' : 'allow';
-    // The audit event's `engine` follows the gateway's own attribution
-    // order, so an allow that ran the classifier carries `classifier` too.
     const engine = auditEngineOf({
       decision,
       reason,
@@ -258,13 +196,6 @@ export const handlers: RequestHandler[] = [
       redactorVerdict: redactorResult?.verdict,
     });
 
-    // Diagnostics: the causal-diagnostic harness only ever
-    // replays a block decision, and only when the gateway build has it
-    // enabled. filterMatchPattern/celMatchPattern resolve the exact pattern
-    // the filter/CEL stage matched so the span lines up with the submitted
-    // content byte-for-byte. No span for a suspicious-verdict block --
-    // filterMatchPattern only covers the hostile pattern tables, matching
-    // maybeDiagnose's own reason-prefix gate on the real gateway.
     const diagnosticsResult = computeCausalSpans(
       content,
       reason === 'filter_hostile'
@@ -276,8 +207,6 @@ export const handlers: RequestHandler[] = [
       decision === 'block'
     );
 
-    // Spotlight: populated on the allow path only, mirroring the
-    // swagger contract ("Populated on allow path only").
     const spotlightResult =
       decision === 'allow'
         ? runSpotlightProbe(
@@ -290,12 +219,6 @@ export const handlers: RequestHandler[] = [
     const latencyMs = Math.floor(3 + Math.random() * 8);
     const createdAt = new Date().toISOString();
 
-    // The real gateway publishes a pact.decisions audit event for every
-    // /v1/check (outbox -> Kafka -> pact-audit); mirror that here so a
-    // mock-mode probe or Test Lab run lands in the dashboard's live stream
-    // too, carrying the caller's declared traffic_source. Payload shape
-    // matches filter.ts's seeded rows plus the stage sub-objects this
-    // handler already computed for the response.
     db.decisions.create({
       requestId,
       createdAt,
@@ -318,12 +241,6 @@ export const handlers: RequestHandler[] = [
           ? { label: classifierResult.label, score: classifierResult.score }
           : undefined,
         redactor: redactorResult,
-        // A fired CEL rule stamps the audit event's `cel`
-        // sub-object -- absent on the /v1/check response (see runCelRules's
-        // doc comment) but present on the pact.decisions Kafka payload,
-        // mirroring the audit feed's own req-i7j8k9 fixture
-        // (filter/mock/data/filter.ts) so a Test Lab probe that trips this
-        // rule produces the same shape a live gateway would emit.
         cel: celFired
           ? {
               rule_id: CEL_RULE_ID,
@@ -332,11 +249,6 @@ export const handlers: RequestHandler[] = [
               fired_count: 1,
             }
           : undefined,
-        // Mirror the response body's diagnostics field (below) so
-        // a dev:mock audit row carries the same causal_spans a live gateway
-        // would emit -- this was previously dropped, so a Test Lab probe's
-        // seeded decisions.ts row never matched what /v1/check actually
-        // returned to the caller.
         diagnostics: diagnosticsResult
           ? { causal_spans: diagnosticsResult }
           : undefined,
@@ -345,8 +257,6 @@ export const handlers: RequestHandler[] = [
       }),
     });
 
-    // A shed classifier is answered with a retryable 429 and an error body,
-    // not a decision (the audit row above still records the block).
     if (reason === CLASSIFIER_SATURATED_REASON) {
       return HttpResponse.json(
         { code: reason, error: CLASSIFIER_SATURATED_MESSAGE },
@@ -363,15 +273,10 @@ export const handlers: RequestHandler[] = [
       request_id: requestId,
       decision,
       reason,
-      // Modern builds set this alongside the `filter` sub-object below,
-      // never instead of it (handler.go's writeDecision sets both from the
-      // same RuleID) -- kept for callers still reading the legacy field.
       filter_rule_id:
         reason === 'filter_hostile' || reason === 'filter_suspicious_enforced'
           ? filterResult!.ruleId
           : undefined,
-      // Presence mirrors pact-gateway's FilterOutcome.HasSignal(): omitted
-      // entirely for the ordinary safe-verdict, no-rule-fired case.
       filter:
         filterResult && (filterResult.verdict !== 'safe' || filterResult.ruleId)
           ? {
@@ -388,17 +293,11 @@ export const handlers: RequestHandler[] = [
             duration_ms: 12 + Math.random() * 22,
           }
         : undefined,
-      // Ran is the dedicated presence signal, set alongside
-      // Duration -- consensus never rendering-relevant unless it actually
-      // voted inline.
       consensus: consensusRan
         ? { duration_ms: 30 + Math.random() * 60 }
         : undefined,
       redactor: redactorResult
-        ? // Sub-millisecond, fractional: the /v1/check response carries a
-          // fractional `duration_ms` (no `duration_us`; that field is on the
-          // stored decision event only).
-          { ...redactorResult, duration_ms: 0.2 + Math.random() * 0.6 }
+        ? { ...redactorResult, duration_ms: 0.2 + Math.random() * 0.6 }
         : undefined,
       external_refs: externalRefsResult,
       spotlight: spotlightResult,
@@ -409,9 +308,6 @@ export const handlers: RequestHandler[] = [
     });
   }),
 
-  // Corpus save + run-history save/list moved from the direct
-  // pact-benchmark proxy (${MSW_PACT_BASE}/benchmark/v1/...) onto the gateway
-  // edge proxy, matching the schema/benchmark orval group's new baseUrl.
   http.post(
     `${MSW_PACT_BASE}/gateway/v1/benchmark/corpus`,
     async ({ request }) => {

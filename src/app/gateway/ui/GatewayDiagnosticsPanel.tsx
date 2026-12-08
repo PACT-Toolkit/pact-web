@@ -20,9 +20,6 @@ import {
 } from '@/src/components/ui/card';
 import { checkRequestFailed } from '@/src/framework/decisions/check_request_failed';
 
-// causal-span replay renders the submitted content with each replayed span
-// highlighted, so an operator can see exactly which substring the
-// counterfactual-replay harness attributes the block decision to.
 const ContentReplay = ({
   content,
   highlights,
@@ -61,11 +58,6 @@ const ContentReplay = ({
   );
 };
 
-// Ad-hoc diagnostics / causal-span replay probe (causal-diagnostic
-// harness). Sourced live from POST /v1/check's
-// diagnostics.causal_spans -- there is no historical equivalent, see
-// gateway_diagnostics.ts's docblock (pact-gateway explicitly does not mirror
-// this field onto the pact.decisions audit event).
 export const GatewayDiagnosticsPanel = () => {
   const { config, isLoading: configLoading } = useGatewayConfig();
   const { trigger: runCheck, data, error, isMutating } = useCheckContent();

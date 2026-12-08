@@ -63,7 +63,6 @@ const buildNavSections = (pathname: string): NavSectionData[] => [
         title: 'Activity',
         url: '/audit',
         icon: ScrollText,
-        // /audit/compliance is its own item, so it must not light this one.
         isActive:
           isRouteActive(pathname, '/audit') &&
           !isRouteActive(pathname, '/audit/compliance'),

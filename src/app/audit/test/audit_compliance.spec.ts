@@ -2,9 +2,6 @@ import { expect, test } from '@playwright/test';
 
 import { makeAxeBuilder } from '../../../../playwright/axe-fixture';
 
-// Covers /audit/compliance: per-control totals over the mock decisions,
-// the sidebar entry, the empty state, the report download and the
-// audit:stats permission gate (the 'auditor' persona is answered 403).
 test.describe('Audit compliance view', () => {
   test.describe('operator persona', () => {
     test.beforeEach(async ({ page }) => {

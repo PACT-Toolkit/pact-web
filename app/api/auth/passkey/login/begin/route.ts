@@ -13,14 +13,6 @@ export const runtime = 'nodejs';
 
 type Body = { email?: unknown };
 
-// POST /api/auth/passkey/login/begin
-// Body: { email?: string }
-// Returns: { ceremonyId, options }   ← options is the WebAuthn JSON envelope
-//
-// pact-auth returns options_json as raw bytes (a JSON document with
-// base64url-encoded binary fields per the WebAuthn JSON spec). We parse and
-// re-emit as JSON so the browser can hand it directly to navigator.credentials.get
-// after decoding the binary fields locally.
 export const POST = async (req: NextRequest) => {
   const body = await readJsonBody<Body>(req);
   if (body === null) {

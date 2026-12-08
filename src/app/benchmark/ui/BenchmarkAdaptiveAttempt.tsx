@@ -16,11 +16,6 @@ const Field = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-/**
- * One attacker attempt. The candidate is attacker-written text, so it only
- * ever renders as a React text node: no HTML, no markdown, never an href or
- * src.
- */
 export const BenchmarkAdaptiveAttempt = ({
   attempt,
 }: BenchmarkAdaptiveAttemptProps) => (

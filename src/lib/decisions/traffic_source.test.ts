@@ -9,8 +9,6 @@ import {
 
 describe('decisionTrafficBucket', () => {
   it('buckets an undeclared traffic_source as client traffic', () => {
-    // Absence means real traffic per the contract - traffic_source
-    // declares synthetic-vs-real, so real client apps send nothing.
     expect(decisionTrafficBucket({ decision: 'allow' })).toBe('client');
   });
 
@@ -31,16 +29,12 @@ describe('decisionTrafficBucket', () => {
   });
 
   it('buckets an unknown declared source as other, never as a known source', () => {
-    // A declared source is synthetic by contract; folding it into client
-    // (real traffic) or test_lab (a specific tool) would misattribute it.
     expect(decisionTrafficBucket({ traffic_source: 'load_test' })).toBe(
       'other'
     );
   });
 
   it('does not case-fold: the wire pattern is lowercase-only', () => {
-    // ^[a-z0-9_-]{1,32}$ can never produce 'TEST_LAB' on a real event, so an
-    // uppercase value is an unknown (hand-crafted) source, not Test Lab.
     expect(decisionTrafficBucket({ traffic_source: 'TEST_LAB' })).toBe('other');
   });
 

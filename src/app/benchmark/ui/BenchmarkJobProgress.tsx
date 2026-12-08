@@ -19,7 +19,6 @@ interface BenchmarkJobProgressProps {
   state: BenchmarkJobState | undefined;
   isLoading: boolean;
   poll: BenchmarkJobPollDescription;
-  /** Consecutive HTTP 429 poll responses so far; 0 outside a rate-limited streak. */
   rateLimitRetries?: number;
 }
 
@@ -82,7 +81,6 @@ export const BenchmarkJobProgress = ({
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {/* Progress bar */}
         <div className="flex items-center gap-3">
           <div
             role="progressbar"
@@ -113,7 +111,6 @@ export const BenchmarkJobProgress = ({
           </span>
         </div>
 
-        {/* Status label */}
         <p
           aria-live="polite"
           aria-atomic="true"
@@ -146,15 +143,6 @@ export const BenchmarkJobProgress = ({
           )}
         </p>
 
-        {/* Transient poll failure notice. Wording depends on whether we've
-            ever seen a successful (HTTP 200) response for this job: once we
-            have, `state` is retained across the failure (see
-            use_benchmark_job_state.ts) and it's accurate to say the job is
-            still in progress - retained state can be `queued` (a 429 right
-            after submit) as well as `running`, so the wording must not claim
-            "running" specifically; before we've seen any successful
-            response, no run has actually been observed yet, so the notice
-            must not claim one at all. */}
         {poll.kind === 'waiting' && (
           <p
             className="text-xs text-muted-foreground"

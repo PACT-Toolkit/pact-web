@@ -5,8 +5,6 @@ import { issueToken } from '@/src/__codegen__/rest/policy';
 import { handlers } from '@/src/app/policy/mock/handlers/policy';
 import { MSW_PACT_BASE } from '@/src/framework/msw';
 
-// Spin up a local MSW server wired to the policy mock handlers, same
-// pattern as policy_rule_actions.test.ts.
 const server = setupServer(...handlers);
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
@@ -84,12 +82,6 @@ describe('mock handler: issue token', () => {
     expect(tooHigh.status).toBe(400);
   });
 
-  // Regression test for a bug the Wrap-up pass caught: the generated
-  // issueToken fetcher always JSON.parses the response body regardless of
-  // status (src/__codegen__/rest/policy/fetchers.ts), so a 400 response
-  // must be returned via HttpResponse.json, not HttpResponse.text -- a
-  // .text body isn't valid JSON and would throw a SyntaxError here instead
-  // of resolving to a normal error response.
   it('resolves (does not throw) when the generated fetcher parses a 400 body', async () => {
     const res = await issueToken({
       agentId: '',

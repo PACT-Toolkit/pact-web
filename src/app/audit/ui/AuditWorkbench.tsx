@@ -30,16 +30,8 @@ import { DateRangeFilter } from '@/src/framework/components/date_range_filter';
 import { KNOWN_CONTROL_FRAMEWORKS } from '@/src/framework/decisions/control_frameworks';
 import { type Pagination } from '@/src/lib/use_local_pagination';
 
-// Page size for the activity log. Server-side clamp is 200 (see
-// audit.Service.MaxLimit) -- keep this comfortably below so a single
-// network roundtrip + a few user filters can be answered without
-// scrolling burning through pages.
 const PAGE_SIZE = 50;
 
-// Poll on the same cadence as the other live PACT feeds (filter decisions,
-// policy events) so the activity log doesn't feel stale next to them.
-// Rows are still append-only/immutable -- polling just surfaces new rows,
-// it never mutates an existing one.
 const REFRESH_INTERVAL_MS = 30_000;
 
 export const AuditWorkbench = () => {
@@ -53,8 +45,6 @@ export const AuditWorkbench = () => {
   const [decision, setDecision] = useState<string>('');
   const [page, setPage] = useState(0);
 
-  // The control filter only exists for pact.decisions (the only topic whose
-  // payloads carry controls) and is sent only as a complete pair.
   const showControlFilter = topic === 'pact.decisions';
   const controlParams = useMemo(
     () =>
@@ -63,7 +53,6 @@ export const AuditWorkbench = () => {
         : undefined,
     [showControlFilter, controlFramework, controlId]
   );
-  // The outcome filter likewise only applies to pact.decisions rows.
   const decisionParams = useMemo(
     () => (showControlFilter ? decisionFilterParams(decision) : undefined),
     [showControlFilter, decision]
@@ -73,12 +62,6 @@ export const AuditWorkbench = () => {
     !controlParams &&
     (controlFramework !== '' || controlId.trim() !== '');
 
-  // Build the query params from the current UI state. SWR re-keys on any
-  // change, so flipping a filter fetches the first page with the new
-  // filter automatically. topic/requestId/sinceUnix/untilUnix are all
-  // genuine server-side params (pact-gateway QueryAuditEventsParams); the
-  // actor filter below has no server-side equivalent and is applied
-  // client-side over the returned page instead.
   const params = useMemo(() => {
     const out: Record<string, string | number | undefined> = {
       limit: PAGE_SIZE,
@@ -113,10 +96,6 @@ export const AuditWorkbench = () => {
   );
   const total = data?.status === 200 ? (data.data.total ?? 0) : 0;
 
-  // Actor/user has no server-side query param (see audit_filters.ts), so
-  // it's applied here over the page we already fetched. This means the
-  // "Showing X-Y of total" counts below reflect the server-side filters
-  // only -- the actor filter narrows what's displayed on top of that.
   const filteredEvents = useMemo(
     () =>
       actor.trim()
@@ -134,9 +113,6 @@ export const AuditWorkbench = () => {
     [events, actor]
   );
 
-  // Server-side paging: the offset lives in the SWR key, so this
-  // assembles the shared Pagination shape by hand instead of using
-  // useLocalPagination (which paginates an already-loaded list).
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pagination: Pagination = {
     page,
@@ -151,9 +127,6 @@ export const AuditWorkbench = () => {
   };
 
   const handleFilterChange = (next: () => void) => {
-    // Any filter change resets the page -- offset is relative to the
-    // current filter, not the previous one, so persisting it would jump
-    // the user to a random slice of the new result set.
     setPage(0);
     next();
   };

@@ -5,13 +5,6 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-// pact-web is a public repository, so internal issue-tracker ids must never
-// appear in tracked source or vendored schemas (comments, test names,
-// fixtures, generated clients). This guard fails on any tracked file under
-// src/ or schema/ that mentions one, and lists every offender as path:line.
-//
-// The pattern is assembled from two pieces so this file does not match its
-// own scan: no literal tracker id appears anywhere in its source.
 const TRACKER_ID = new RegExp('PACT' + '-[0-9]');
 
 const REPO_ROOT = path.resolve(
@@ -19,10 +12,6 @@ const REPO_ROOT = path.resolve(
   '../../..'
 );
 
-// One `git grep` process scans every tracked file under src/ and schema/ in
-// git's own native code. Reading each file in the test (about 740 files, 20 s measured)
-// took long enough on a loaded machine to cross the 5 s test timeout.
-// `git grep` exits 1 when nothing matches, which is the passing case.
 const findTrackerIdLines = (): string[] => {
   const result = spawnSync(
     'git',
@@ -39,10 +28,6 @@ const findTrackerIdLines = (): string[] => {
 };
 
 describe('public tree hygiene', () => {
-  // Spawning git is the one step outside the test's control: process creation
-  // on a CPU-starved Windows machine has taken longer than the 5 s default
-  // even though the scan itself runs in well under a second. The explicit
-  // budget is scoped to this test.
   it(
     'has no internal tracker ids in tracked src/ or schema/ files',
     { timeout: 30_000 },

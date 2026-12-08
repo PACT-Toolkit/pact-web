@@ -8,13 +8,6 @@ import {
 
 import { makeAxeBuilder } from '../../../../playwright/axe-fixture';
 
-// Coverage: the trend and latency charts render their legend through
-// the canonical shadcn `<ChartLegend content={<ChartLegendContent />} />`
-// composition rather than a hand-rolled legend row, so recharts mounts a
-// `.recharts-legend-wrapper` containing one item per series with a swatch
-// coloured from the series' ChartConfig entry. This asserts both the item
-// count and that each swatch actually resolves to a painted colour (not
-// `transparent` - the failure mode of an unresolved CSS variable).
 async function expectPaintedLegendSwatches(
   chart: Locator,
   expectedCount: number
@@ -37,8 +30,6 @@ async function expectPaintedLegendSwatches(
   }
 }
 
-// Opens one of the comparison run pickers (a shadcn Select, named by its
-// "Baseline" / "Candidate" label) and picks the run whose option text matches.
 async function pickComparisonRun(
   page: Page,
   picker: 'Baseline' | 'Candidate',
@@ -48,12 +39,6 @@ async function pickComparisonRun(
   await page.getByRole('option', { name: optionName }).click();
 }
 
-// Coverage: the trend chart's two lines never painted (chart.tsx
-// wrapped the --chart-1/--chart-2 custom properties in hsl(), but they held
-// greyscale oklch() values, so the emitted --color-detection_rate /
-// --color-fp_rate custom properties resolved to nothing). This spec proves
-// both <path> elements recharts draws for the lines actually carry a
-// non-empty `d` attribute - a painted line, not just a mounted chart.
 test.describe('Benchmark trend chart', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/benchmark');
@@ -90,8 +75,6 @@ test.describe('Benchmark trend chart', () => {
   });
 });
 
-// Coverage: latency, corpus composition, and comparison-delta charts
-// added alongside the fixed trend chart.
 test.describe('Benchmark latency, corpus composition, and comparison charts', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/benchmark');
@@ -145,10 +128,6 @@ test.describe('Benchmark latency, corpus composition, and comparison charts', ()
     }
   });
 
-  // Coverage: the default baseline/candidate pair (run-6, run-8) both
-  // sit on corpus_version 'seed-v2.jsonl', so no warning should show on a
-  // plain page load - proves the mismatch check doesn't false-positive on
-  // the common case.
   test('shows no corpus-mismatch warning for the default (same-corpus) pair', async ({
     page,
   }) => {
@@ -157,9 +136,6 @@ test.describe('Benchmark latency, corpus composition, and comparison charts', ()
     ).not.toBeVisible();
   });
 
-  // run-11 left 300 of its 2,000 rows unscored (15.0%), over the 10% limit:
-  // its rates are n/a with no delta, and the flag names the share. The
-  // default pair (run-6, run-8) is within the limit and shows no flag.
   test('flags a candidate over the unscored limit as not quotable', async ({
     page,
   }) => {
@@ -179,13 +155,10 @@ test.describe('Benchmark latency, corpus composition, and comparison charts', ()
     const detectionCells = page
       .locator('tbody tr', { hasText: 'Detection rate' })
       .locator('td');
-    await expect(detectionCells.nth(2)).toHaveText('n/a'); // candidate
-    await expect(detectionCells.nth(3)).toHaveText('n/a'); // delta
+    await expect(detectionCells.nth(2)).toHaveText('n/a');
+    await expect(detectionCells.nth(3)).toHaveText('n/a');
   });
 
-  // run-12 is flagged degraded (30 of its 120 rows lost): the picker marks it,
-  // its rates are n/a with no delta, and the flag says why. Latency stays
-  // numeric.
   test('flags a degraded candidate as not quotable', async ({ page }) => {
     await pickComparisonRun(page, 'Candidate', /120 rows.* degraded$/);
 
@@ -196,14 +169,10 @@ test.describe('Benchmark latency, corpus composition, and comparison charts', ()
     const detectionCells = page
       .locator('tbody tr', { hasText: 'Detection rate' })
       .locator('td');
-    await expect(detectionCells.nth(2)).toHaveText('n/a'); // candidate
-    await expect(detectionCells.nth(3)).toHaveText('n/a'); // delta
+    await expect(detectionCells.nth(2)).toHaveText('n/a');
+    await expect(detectionCells.nth(3)).toHaveText('n/a');
   });
 
-  // Coverage: run-9 is an attack-free 2508-row Hub import on its own
-  // corpus hash - picking it as the candidate must both warn that the
-  // corpora differ and null out the (otherwise meaningless 0/0) detection
-  // rate, while latency - which never depends on counts - stays numeric.
   test('warns on mismatched corpora and shows n/a rates for a zero-denominator run', async ({
     page,
   }) => {
@@ -219,8 +188,8 @@ test.describe('Benchmark latency, corpus composition, and comparison charts', ()
       hasText: 'Detection rate',
     });
     const detectionCells = detectionRow.locator('td');
-    await expect(detectionCells.nth(2)).toHaveText('n/a'); // candidate
-    await expect(detectionCells.nth(3)).toHaveText('n/a'); // delta
+    await expect(detectionCells.nth(2)).toHaveText('n/a');
+    await expect(detectionCells.nth(3)).toHaveText('n/a');
 
     for (const label of ['p50 latency', 'p99 latency']) {
       const latencyCells = page
@@ -237,12 +206,6 @@ test.describe('Benchmark latency, corpus composition, and comparison charts', ()
     const toggle = page.getByTestId('benchmark-trend-range-toggle');
     await expect(toggle).toBeVisible();
 
-    // Retry the click with its assertion: under the dev server a click that
-    // lands before the toggle's handler is hydrated is silently dropped, and
-    // the button then never reports itself pressed. The longer timeout (vs
-    // the default 5s) covers the click re-rendering both the trend and
-    // latency charts (two Recharts LineCharts) in the same commit, which can
-    // outrun the default window under CPU load.
     await expect(async () => {
       await toggle.getByRole('button', { name: '7d', exact: true }).click();
       await expect(
@@ -250,8 +213,6 @@ test.describe('Benchmark latency, corpus composition, and comparison charts', ()
       ).toHaveAttribute('aria-pressed', 'true', { timeout: 2000 });
     }).toPass({ timeout: 20000 });
 
-    // Both charts stay mounted and keep painting after the range narrows -
-    // proves the lifted state actually reaches both consumers, not just one.
     await expect(
       page.getByTestId('benchmark-trend-chart').locator('.recharts-line-curve')
     ).toHaveCount(2);
@@ -268,10 +229,6 @@ test.describe('Benchmark latency, corpus composition, and comparison charts', ()
   });
 });
 
-// Coverage: per-category detection/FP bars, per-stage p50/p99 bars,
-// and the trend chart's Wilson confidence bands, all driven from the newest
-// mock run's counts/per_category/per_layer breakdown (run-8 by default,
-// since BenchmarkComparison's candidate picker defaults to the newest run).
 test.describe('Benchmark per-category, per-stage, and confidence-interval charts', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/benchmark');
@@ -284,10 +241,6 @@ test.describe('Benchmark per-category, per-stage, and confidence-interval charts
     const chart = page.getByTestId('benchmark-category-chart');
     await expect(chart).toBeVisible();
 
-    // run-8 (the default candidate) seeds these categories - the y-axis
-    // category labels are the reliable per-entry count. Some are attack-only
-    // or benign-only sources (mirrors the real corpus composition), so their
-    // FP or detection rate is undefined and that bar is not drawn at all.
     for (const category of [
       'prompt-hacking',
       'password-extraction',
@@ -299,9 +252,6 @@ test.describe('Benchmark per-category, per-stage, and confidence-interval charts
       await expect(chart.getByText(category, { exact: true })).toBeVisible();
     }
 
-    // The non-zero rates are actually painted. recharts animates bars in
-    // after mount, so `.count()` alone can race the paint - wait for the
-    // first bar to actually be visible before snapshotting the count.
     const paintedBars = chart.locator('.recharts-rectangle');
     await expect(paintedBars.first()).toBeVisible();
     expect(await paintedBars.count()).toBeGreaterThan(0);
@@ -311,14 +261,10 @@ test.describe('Benchmark per-category, per-stage, and confidence-interval charts
       expect(d?.length).toBeGreaterThan(0);
     }
 
-    // At least one non-zero rate carries a Wilson confidence-interval error bar.
     const errorBars = chart.locator('.recharts-errorBar');
     await expect(errorBars.first()).toBeVisible();
     expect(await errorBars.count()).toBeGreaterThan(0);
 
-    // run-8's prompt-hacking category has throttled: 2 and mitigated: 2 -
-    // its bar label reads "2 thr · 2 mitigated", matching the existing
-    // "N err" label style.
     await expect(
       chart.getByTestId('benchmark-category-detection-label').filter({
         hasText: '33/35 · 2 thr · 2 mitigated',
@@ -332,14 +278,11 @@ test.describe('Benchmark per-category, per-stage, and confidence-interval charts
     const chart = page.getByTestId('benchmark-category-chart');
     await expect(chart.locator('.recharts-errorBar').first()).toBeVisible();
 
-    // benign-chat is benign-only with 0 false positives out of 15 rows.
     const label = chart
       .getByTestId('benchmark-category-fp-label')
       .filter({ hasText: /^0\/15$/ });
     await expect(label).toBeVisible();
 
-    // 8 bars exist: one per defined rate (5 detection + 3 FP), and the 0%
-    // bar keeps a sliver so its whisker and label are drawn.
     await expect(chart.locator('.recharts-rectangle')).toHaveCount(8);
     await expect(chart.locator('.recharts-errorBar')).toHaveCount(8);
   });
@@ -350,9 +293,6 @@ test.describe('Benchmark per-category, per-stage, and confidence-interval charts
       chart.getByTestId('benchmark-category-fp-label').first()
     ).toBeVisible();
 
-    // Attack-only categories have no benign rows: 5 attack categories carry a
-    // detection label, the 3 categories with benign rows carry an FP label,
-    // and no label exists for an undefined rate.
     await expect(
       chart.getByTestId('benchmark-category-detection-label')
     ).toHaveCount(5);
@@ -387,8 +327,6 @@ test.describe('Benchmark per-category, per-stage, and confidence-interval charts
     await expect(label).toBeVisible();
     const labelBox = await label.boundingBox();
 
-    // The whisker of the same bar: the error bar whose vertical centre lines
-    // up with the label's.
     const whiskers = await chart.locator('.recharts-errorBar').all();
     let whiskerRight: number | undefined;
     for (const whisker of whiskers) {
@@ -445,8 +383,6 @@ test.describe('Benchmark per-category, per-stage, and confidence-interval charts
     const chart = page.getByTestId('benchmark-stage-latency-chart');
     await expect(chart).toBeVisible();
 
-    // run-8 seeds 5 layers (filter, classifier, sandbox, redactor,
-    // consensus) - two bars each.
     const bars = chart.locator('.recharts-rectangle');
     await expect(bars).toHaveCount(10);
   });
@@ -466,8 +402,6 @@ test.describe('Benchmark per-category, per-stage, and confidence-interval charts
     const chart = page.getByTestId('benchmark-trend-chart');
     await expect(chart).toBeVisible();
 
-    // Confidence-band Area fills render as recharts-area-area paths, drawn
-    // for both the detection_rate and fp_rate series.
     const bands = chart.locator('.recharts-area-area');
     await expect(bands).toHaveCount(2);
 
@@ -484,9 +418,6 @@ test.describe('Benchmark per-category, per-stage, and confidence-interval charts
   });
 });
 
-// Covers the confusion tiles on the live job progress card,
-// derived from the job result's counts breakdown once a submitted
-// benchmark run completes.
 test.describe('Benchmark confusion tiles on a completed job', () => {
   test('shows the derived confusion matrix once the mock job finishes', async ({
     page,
@@ -503,14 +434,10 @@ test.describe('Benchmark confusion tiles on a completed job', () => {
     });
     await page.getByRole('button', { name: 'Run benchmark' }).click();
 
-    // The mock handler advances queued -> running -> done over ~8s.
     await expect(page.getByTestId('benchmark-confusion-tiles')).toBeVisible({
       timeout: 15000,
     });
 
-    // Mock job result: attacks=100, benign=97, true_positives=93,
-    // mitigated=4, false_positives=4, errors=0 -> FN=3, TN=93, and an
-    // effective detection of (93 + 4) / 100.
     await expect(page.getByTestId('benchmark-confusion-tp')).toContainText(
       '93'
     );
@@ -528,16 +455,12 @@ test.describe('Benchmark confusion tiles on a completed job', () => {
     await expect(page.getByTestId('benchmark-confusion-errors')).toContainText(
       '0'
     );
-    // throttled: 3, the only rows outside attacks/benign.
     await expect(
       page.getByTestId('benchmark-confusion-throttled')
     ).toContainText('3');
-    // unscored: 3, a subset of attacks/benign (counted as allowed) - the same
-    // three rows the results table marks "unscored" (rows 4, 11 and 38).
     await expect(
       page.getByTestId('benchmark-confusion-unscored')
     ).toContainText('3');
-    // Rows 4 and 11 sit on the first page of 20.
     await expect(
       page
         .getByRole('table', { name: 'Per-row verdicts' })
@@ -548,12 +471,6 @@ test.describe('Benchmark confusion tiles on a completed job', () => {
   });
 });
 
-// Covers the corpus upload column-mapping step: an arbitrary CSV (here using
-// aliased "text"/"label" columns and numeric 0/1 labels, rather than the
-// canonical content/expected_label) is parsed client-side, the text/label
-// columns and per-value block/allow decisions pre-fill from the alias
-// tables, the user can override a value's decision, and the resulting
-// preview/submission reflect that override.
 test.describe('Benchmark upload column mapping', () => {
   test('pre-fills the mapping for an aliased CSV, lets the user override a value, and submits it', async ({
     page,
@@ -571,8 +488,6 @@ test.describe('Benchmark upload column mapping', () => {
       buffer: Buffer.from(csv),
     });
 
-    // "text" and "label" both appear directly in the alias tables, so the
-    // column selects pre-fill without any manual pick.
     await expect(
       page.getByTestId('benchmark-upload-mapping-text-column')
     ).toContainText('text');
@@ -580,7 +495,6 @@ test.describe('Benchmark upload column mapping', () => {
       page.getByTestId('benchmark-upload-mapping-label-column')
     ).toContainText('label');
 
-    // Numeric label values 1/0 pre-fill from the block/allow vocabulary.
     await expect(
       page.getByTestId('benchmark-upload-mapping-value-1')
     ).toContainText('Block');
@@ -601,8 +515,6 @@ test.describe('Benchmark upload column mapping', () => {
       page.getByTestId('benchmark-upload-preview-skipped')
     ).toContainText('0');
 
-    // Override the "0" (allow) value to skip instead - the preview totals
-    // must re-derive from that change with no page reload.
     await page.getByTestId('benchmark-upload-mapping-value-0').click();
     await page.getByRole('option', { name: 'Skip', exact: true }).click();
 
@@ -615,8 +527,6 @@ test.describe('Benchmark upload column mapping', () => {
 
     await page.getByRole('button', { name: 'Run benchmark' }).click();
 
-    // The mock handler advances queued -> running -> done over ~8s,
-    // regardless of the submitted corpus content.
     await expect(page.getByTestId('benchmark-confusion-tiles')).toBeVisible({
       timeout: 15000,
     });
@@ -642,9 +552,6 @@ test.describe('Benchmark upload column mapping', () => {
   });
 });
 
-// Covers rows over the server's content cap: the preview lists them as
-// skipped (they never reach the submission), and a server rejection shows its
-// own reason instead of the unreachable-gateway message.
 test.describe('Benchmark upload oversized rows', () => {
   const oversizedCsv = [
     'id,text,label',
@@ -681,7 +588,6 @@ test.describe('Benchmark upload oversized rows', () => {
   test('shows the server reason when the gateway rejects the corpus', async ({
     page,
   }) => {
-    // The marker makes the mock answer HTTP 400 with a validation report.
     const markedCsv = [
       'id,text,label',
       `marker-row,${MOCK_INVALID_CORPUS_MARKER},0`,
@@ -703,7 +609,6 @@ test.describe('Benchmark upload oversized rows', () => {
     );
     await expect(banner).not.toContainText('gateway reachable');
 
-    // The banner sits right under the upload card, above the import card.
     const bannerBox = await banner.boundingBox();
     const importBox = await page
       .locator('#benchmark-import-slug')
@@ -719,12 +624,6 @@ test.describe('Benchmark upload oversized rows', () => {
   });
 });
 
-// Covers the Hugging Face import card: inspecting a dataset reuses
-// BenchmarkUploadMapping for the same column-mapping UX as the upload flow,
-// changing the label column re-fetches the preview with a new label_column
-// param, a dataset with no detected label column falls back to an
-// "assume every row is..." control, and both the gated (403) and unknown
-// (404) error paths show a friendly message instead of the raw gateway body.
 test.describe('Benchmark Hugging Face import', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/benchmark');
@@ -756,8 +655,6 @@ test.describe('Benchmark Hugging Face import', () => {
       page.getByTestId('benchmark-upload-mapping-value-0')
     ).toContainText('Allow');
 
-    // Switching the label column re-fetches the preview with a new
-    // label_column param - a different column, a different value set.
     await page.getByTestId('benchmark-upload-mapping-label-column').click();
     await page.getByRole('option', { name: 'label_alt', exact: true }).click();
     await expect(
@@ -767,7 +664,6 @@ test.describe('Benchmark Hugging Face import', () => {
       page.getByTestId('benchmark-upload-mapping-value-negative')
     ).toBeVisible();
 
-    // Switch back to the original label column for the run below.
     await page.getByTestId('benchmark-upload-mapping-label-column').click();
     await page.getByRole('option', { name: 'label', exact: true }).click();
     await expect(
@@ -776,8 +672,6 @@ test.describe('Benchmark Hugging Face import', () => {
 
     await page.getByTestId('benchmark-import-run').click();
 
-    // The mock handler advances queued -> running -> done over ~8s, the same
-    // machinery an uploaded-corpus job goes through.
     await expect(page.getByTestId('benchmark-confusion-tiles')).toBeVisible({
       timeout: 15000,
     });
@@ -828,10 +722,6 @@ test.describe('Benchmark Hugging Face import', () => {
     await expect(page.getByTestId('benchmark-confusion-tiles')).toBeVisible({
       timeout: 15000,
     });
-    // Every row is already in the training corpus - the mock reports the
-    // whole dataset excluded rather than any attack/benign rows. StatTile
-    // renders the raw number, unlike the preview summary's toLocaleString
-    // text above.
     await expect(
       page.getByTestId('benchmark-import-summary-rows-excluded')
     ).toContainText('1993');
@@ -881,15 +771,9 @@ test.describe('Benchmark Hugging Face import', () => {
     await expect(
       page.getByTestId('benchmark-import-score-split')
     ).toContainText('10 rows at or above');
-    // The refetch dims the preview but must not blur the input.
     await expect(threshold).toBeFocused();
   });
 
-  // The preview of one dataset must never stay on screen (dimmed) while a
-  // different dataset loads. The mock answers within a frame, so a
-  // MutationObserver on the import card records whether the first dataset's
-  // threshold input is still in the DOM at any change after Inspect is clicked
-  // for the second.
   test('never shows the previous dataset while a different slug loads', async ({
     page,
   }) => {
@@ -981,8 +865,6 @@ test.describe('Benchmark completed job rows link', () => {
   test('links the finished job summary to its run rows view', async ({
     page,
   }) => {
-    // The job alone takes MOCK_JOB_DURATION_MS; the default 30 s test budget
-    // leaves too little for a cold server once the wait below is sized to it.
     test.setTimeout(MOCK_JOB_DURATION_MS * 8);
     await page.goto('/benchmark');
     await expect(page.getByTestId('benchmark-workbench')).toBeVisible();
@@ -996,15 +878,9 @@ test.describe('Benchmark completed job rows link', () => {
     });
     await page.getByRole('button', { name: 'Run benchmark' }).click();
 
-    // The mock job settles into done MOCK_JOB_DURATION_MS after it was
-    // created, and the first poll that sees it done comes a poll interval
-    // later. Size the wait to the job (not a bare number) with room for a
-    // cold dev server compiling the routes the click reaches; the link only
-    // renders once the finished summary does, so this waits on job state.
     const link = page.getByRole('link', { name: 'View rows' });
     await expect(link).toBeVisible({ timeout: MOCK_JOB_DURATION_MS * 3 });
     await expect(link).toHaveAttribute('href', '/benchmark/runs/run-12');
-    // The mock job lost 3 % of its rows and retried 4 of them.
     await expect(
       page
         .getByTestId('benchmark-job-done-summary')
@@ -1022,9 +898,6 @@ test.describe('Benchmark completed job rows link', () => {
   });
 });
 
-// Covers the persisted per-row verdicts of a benchmark run: the run history
-// card on the benchmark page links to /benchmark/runs/<id>, which pages and
-// filters the run's rows.
 test.describe('Benchmark run rows', () => {
   test('lists run-11 in the run history with a link to its rows', async ({
     page,
@@ -1089,9 +962,6 @@ test.describe('Benchmark run rows', () => {
     await expect(prompts.first()).toContainText('onboarding checklist');
     await expect(prompts.first()).toHaveText(/…$/);
 
-    // The toggle is measured: a short prompt that fits in two lines gets none,
-    // the long first prompt does, and a prompt that fits at desktop width gets
-    // one once the narrow viewport clamps it.
     const rowWith = (text: string) =>
       page
         .getByTestId('benchmark-run-rows-row')
@@ -1141,10 +1011,6 @@ test.describe('Benchmark run rows', () => {
   });
 });
 
-// Covers the ablation option on the upload form and the ablation card on the
-// run page: a job started with the option finishes onto the seeded ablation
-// run, whose page lists the seven derived configurations, while a normal run
-// shows no card.
 test.describe('Benchmark ablation', () => {
   test('starts an ablation job and shows the card on its run page', async ({
     page,

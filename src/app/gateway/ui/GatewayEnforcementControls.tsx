@@ -56,11 +56,6 @@ const currentValueFor = (
   return config.consensusMode;
 };
 
-// fallbackConfigResponse only matters if SWR's cache is momentarily empty at
-// the instant a patch fires, despite this component only rendering once
-// `config` (read from that same cache) is already loaded -- a defensive
-// type-satisfier for a race that isn't reachable in steady state, same
-// rationale as FilterDecisionsWorkbench's `current ?? data` fallback.
 const fallbackConfigResponse = (
   config: GatewayConfig
 ): GetConfigQueryResult => ({
@@ -124,12 +119,6 @@ interface GatewayEnforcementControlsProps {
   mutate: ReturnType<typeof useGatewayConfig>['mutate'];
 }
 
-// GatewayEnforcementControls renders the three live runtime-enforcement
-// controls (classifier/vector enforce mode, consensus mode) as segmented
-// controls matching the read-only tiles' visual language, and writes
-// through the PATCH /v1/config/enforcement. Rendered as siblings
-// inside GatewayEnforcementPanel's existing grid -- see that component for
-// why classifier/vector no longer render as static ModeBadge tiles.
 export const GatewayEnforcementControls = ({
   config,
   mutate,

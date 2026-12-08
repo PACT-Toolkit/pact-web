@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 
-// getMfaToken/getSessionToken read via next/headers' cookies() (request
-// context), not a NextRequest - see route.test.ts files under
-// app/api/auth/* for the equivalent pattern at the route-handler layer.
 let cookieJar = new Map<string, string>();
 vi.mock('next/headers', () => ({
   cookies: () =>

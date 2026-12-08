@@ -13,14 +13,6 @@ export const runtime = 'nodejs';
 
 type Body = { ceremonyId?: unknown; assertion?: unknown };
 
-// POST /api/auth/passkey/login/finish
-// Body: { ceremonyId, assertion }
-// Sets the pact_session cookie on success, mirroring /api/auth/login.
-//
-// Anti-enumeration: pact-auth maps "no such credential" / "bad signature" /
-// "expired ceremony" all to Unauthenticated. We pass that through as a single
-// generic 401 rather than discriminating, so a stranger probing the endpoint
-// can't learn whether a credential exists.
 export const POST = async (req: NextRequest) => {
   const body = await readJsonBody<Body>(req);
   if (body === null) {

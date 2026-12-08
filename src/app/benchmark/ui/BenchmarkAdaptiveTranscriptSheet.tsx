@@ -13,7 +13,6 @@ import {
 
 interface BenchmarkAdaptiveTranscriptSheetProps {
   campaignId: string | null;
-  /** The open goal; null keeps the sheet closed and the read disabled. */
   goalId: string | null;
   onClose: () => void;
 }

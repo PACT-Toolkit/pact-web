@@ -1,4 +1,3 @@
-/** Operator-readable description of a terminal benchmark job's `error` field. */
 export interface BenchmarkJobErrorDescription {
   title: string;
   detail?: string;
@@ -10,11 +9,6 @@ interface BenchmarkJobErrorCopy {
   detail: string;
 }
 
-// pact-benchmark's typed job-failure codes (pact_benchmark/domain/types.py),
-// each with one plain sentence on what happened and one on what to do next.
-// Every other job failure is free text (`str(exc)`, not a machine code) and
-// is handled by the fallback branch in describeJobError below - extend this
-// table only when pact-benchmark adds a sibling to AUTH_TOKEN_EXPIRED.
 const JOB_ERROR_COPY: Record<string, BenchmarkJobErrorCopy> = {
   auth_token_expired: {
     title: 'Your session expired before the run finished.',
@@ -23,9 +17,6 @@ const JOB_ERROR_COPY: Record<string, BenchmarkJobErrorCopy> = {
   },
 };
 
-// A job refused by the gateway's evidence mode carries this code inside a
-// free-text error ("the gateway refused evidence mode (HTTP 403
-// evidence_forbidden): ..."), so it is matched by substring, not equality.
 const EVIDENCE_FORBIDDEN_CODE = 'evidence_forbidden';
 
 const EVIDENCE_FORBIDDEN_COPY: BenchmarkJobErrorCopy = {
@@ -34,15 +25,6 @@ const EVIDENCE_FORBIDDEN_COPY: BenchmarkJobErrorCopy = {
     "Ablation needs the gateway's evidence mode. Add the submitting user's id to the gateway's PACT_CHECK_EVIDENCE_USER_IDS, then run the job again.",
 };
 
-/**
- * Maps a benchmark job's terminal `error` field to operator-readable copy.
- * Known machine codes (see JOB_ERROR_COPY) get a title, an explanatory
- * detail, and the raw code preserved separately for support. An error that
- * mentions `evidence_forbidden` gets the evidence-mode copy. Unknown codes
- * and free-text errors (the majority - most failures are `str(exc)`) fall
- * back to the raw string unchanged as the title, with `code` left null since
- * there is nothing additional to show alongside it.
- */
 export const describeJobError = (
   code: string | null | undefined
 ): BenchmarkJobErrorDescription => {

@@ -4,17 +4,13 @@ import {
 } from '@/src/app/benchmark/domain/benchmark_ablation';
 import { type BenchmarkRun } from '@/src/app/benchmark/domain/benchmark_run';
 
-/** The seeded run that was started with ablation (see MOCK_ABLATION_RUN). */
 export const MOCK_ABLATION_RUN_ID = 'run-13';
 
-/** Rows of each kind the ablation run was submitted with. */
 const ATTACK_ROWS = 60;
 const BENIGN_ROWS = 60;
 
 const WILSON_Z = 1.96;
 
-// 95% Wilson score interval of hits/n, the interval the benchmark service
-// reports; (0, 0) for an empty sample.
 const wilson = (hits: number, n: number): { lower: number; upper: number } => {
   if (n === 0) return { lower: 0, upper: 0 };
   const p = hits / n;
@@ -42,8 +38,6 @@ interface ConfigurationSeed {
   p99: number;
 }
 
-// Rates and intervals are derived from the counts so they stay consistent:
-// every known row of a kind is the submitted rows minus its unknown rows.
 const buildConfiguration = (seed: ConfigurationSeed): AblationConfiguration => {
   const attacks = ATTACK_ROWS - seed.unknownAttacks;
   const benign = BENIGN_ROWS - seed.unknownBenign;
@@ -69,11 +63,6 @@ const buildConfiguration = (seed: ConfigurationSeed): AblationConfiguration => {
 
 const NO_UNKNOWN = { unknownAttacks: 0, unknownBenign: 0, unknownReasons: [] };
 
-// The seven configurations in the server's fixed order. The classifier did
-// not answer on a few rows (a timeout, a throttled call), so every
-// configuration that includes it has unknown rows; the per-reason layer counts
-// may add up to more than the unknown rows, since one row can leave several
-// layers unevaluated.
 const CONFIGURATION_SEEDS: ConfigurationSeed[] = [
   {
     name: 'none',
@@ -171,7 +160,6 @@ export const MOCK_ABLATION_RESULT: AblationResult = {
 
 const DAY = 86400;
 
-/** The ablation run as the run history lists it: the full chain's numbers. */
 export const buildMockAblationRun = (now: number): BenchmarkRun => ({
   id: MOCK_ABLATION_RUN_ID,
   gateway_version: 'v0.5.1',

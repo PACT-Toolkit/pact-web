@@ -14,11 +14,6 @@ const palette: Record<Exclude<FileScanTone, 'none'>, string> = {
   muted: 'bg-muted text-muted-foreground',
 };
 
-// The content-scan verdict of one file, beside FilesStatusBadge. Takes the raw
-// wire scanStatus so an unrecognised or absent value renders as the neutral
-// "Scan status unknown" badge, never as a pass. The words carry the meaning;
-// the colour only reinforces it. The tooltip (and a screen-reader-only copy of
-// it) gives the longer hint plus the scan time in the viewer's locale.
 export const FilesScanBadge = ({
   scanStatus,
   scannedAt,

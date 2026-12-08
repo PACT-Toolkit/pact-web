@@ -1,11 +1,3 @@
-// Playwright global setup for the full-stack e2e suite. Runs once before
-// any spec, in Node, so it can talk to pact-auth's gRPC API and Postgres
-// directly to bring deterministic fixtures into existence.
-//
-// Why not do this in a beforeAll? Because the seeded state needs to
-// outlive a single spec file and we want the same identity available
-// across the suite (cheap re-runs, no per-spec registration churn).
-
 import { seedVerifiedUser, TEST_USER } from './lib/seed';
 
 const globalSetup = async (): Promise<void> => {

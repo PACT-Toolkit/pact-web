@@ -26,12 +26,6 @@ import { Input } from '@/src/components/ui/input';
 import { Label } from '@/src/components/ui/label';
 import { extractServerErrorMessage } from '@/src/framework/http';
 
-// Ad-hoc capability-token issuance panel: mints a token via the
-// real gateway endpoint POST /v1/policy/tokens so an operator can hand a
-// scoped, time-limited credential to an agent without writing a rule.
-// Distinct from PolicyRuleEditor (which authors the policy rules a token is
-// evaluated against) and PolicyEventsFeed (which shows how tokens were
-// subsequently used) -- this panel only mints.
 export const PolicyTokenIssuePanel = () => {
   const [agentId, setAgentId] = useState('');
   const [toolId, setToolId] = useState('');
@@ -56,8 +50,6 @@ export const PolicyTokenIssuePanel = () => {
     e.preventDefault();
     if (!canSubmit) return;
 
-    // Clear any prior result/error up front so a retry after a gateway
-    // outage never leaves a stale token or error message on screen.
     setSubmitError(null);
     setIssuedToken(null);
     setCopied(false);

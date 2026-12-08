@@ -118,7 +118,6 @@ export const BenchmarkResultsTable = ({
 
 const BenchmarkResultRow = ({ row }: { row: RowResult }) => {
   const correct = isRowCorrect(row);
-  // Only a row with a real verdict is judged correct or incorrect.
   const hasVerdict = rowVerdictKind(row) === 'verdict';
 
   return (

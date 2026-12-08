@@ -47,11 +47,6 @@ describe('isSplit', () => {
   });
 
   it('excludes votes with a missing label from the distinct-label count', () => {
-    // Only one vote actually carries a label -- can't call this split even
-    // though there are two entries. The generated ModelVote type requires
-    // `label` (schema-enforced, always present on the wire), so the
-    // label-less fixture below needs a cast to construct this defensive,
-    // "never expected in practice" case isSplit's own comment calls out.
     expect(
       isSplit([
         { backend_id: 'b1', score: 0.9 } as ConsensusVote,
@@ -81,9 +76,6 @@ describe('isNoQuorum', () => {
   });
 
   it('returns false when quorum_reached is absent (older payload)', () => {
-    // Cast needed: the generated ConsensusDecision type requires
-    // quorum_reached (no `omitempty` on the wire field it's generated from),
-    // but this test covers payloads predating that field's introduction.
     expect(isNoQuorum({} as ConsensusSubObject)).toBe(false);
   });
 
@@ -173,8 +165,6 @@ describe('isFlaggedRecord', () => {
   });
 
   it('returns true when only isFailOpen applies', () => {
-    // quorum_reached: true here so isNoQuorum doesn't also fire -- isolates
-    // the fail-open flag specifically.
     expect(isFlaggedRecord({ skipped: true, quorum_reached: true })).toBe(true);
   });
 

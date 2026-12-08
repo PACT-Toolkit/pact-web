@@ -64,7 +64,6 @@ export const AuthSettingsPasskeysCard = ({ passkeys, onChanged }: Props) => {
     try {
       await renameMutation.trigger({ passkeyId, label });
     } catch {
-      // no-op
     } finally {
       setBusyId(null);
     }
@@ -76,7 +75,6 @@ export const AuthSettingsPasskeysCard = ({ passkeys, onChanged }: Props) => {
     try {
       await deleteMutation.trigger({ passkeyId });
     } catch {
-      // no-op
     } finally {
       setBusyId(null);
     }

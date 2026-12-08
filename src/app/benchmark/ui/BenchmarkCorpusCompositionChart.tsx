@@ -11,15 +11,6 @@ interface BenchmarkCorpusCompositionChartProps {
   rows: readonly CorpusCompositionRow[];
 }
 
-/**
- * One horizontal 100%-stacked bar per dataset (block share vs allow share),
- * replacing the corpus-library card's former table. Chosen over an absolute
- * stacked bar or a log axis: an absolute bar on a linear axis flattens every
- * dataset under 10k rows next to the 377k-row outlier, and a log axis cannot
- * stack. Percent share is comparable across datasets of any size; the
- * absolute row count and role stay visible at the row's end so no
- * information the old table showed is lost.
- */
 export const BenchmarkCorpusCompositionChart = ({
   rows,
 }: BenchmarkCorpusCompositionChartProps) => (

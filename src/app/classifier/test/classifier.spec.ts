@@ -2,31 +2,11 @@ import { expect, test } from '@playwright/test';
 
 import { makeAxeBuilder } from '../../../../playwright/axe-fixture';
 
-// Coverage: a live classifier console (label, confidence score,
-// engine, and whether consensus arbitrated the request) sourced from
-// pact.decisions events. createClassifierMockData seeds 30 rows cycling
-// through benign/prompt_injection/jailbreak/sensitive/unknown scenarios,
-// none of them consensus-arbitrated on their own; createConsensusMockData's
-// 30 rows also carry a classifier sub-object alongside their consensus
-// sub-object, so this spec's "arbitrated" assertions exercise those shared
-// rows rather than a classifier-only fixture.
-//
-// Part 2 (the "ad-hoc test panel" tests below) adds the FP/FN label
-// action: pact.decisions events never carry raw request content (only a
-// content.sha256/bytes hash), so labeling historical console rows stays
-// out of scope by design (see classifier_label.ts and the PR description).
-// The ad-hoc test panel sidesteps the gap entirely -- the operator types
-// the content, so it is in-hand for the POST /v1/classifier/label call the
-// label buttons trigger.
 test.describe('Classifier console', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/classifier');
     await expect(page.getByTestId('classifier-workbench')).toBeVisible();
 
-    // Wait for the first seeded record, not just the container -- the
-    // container renders before hydration finishes and before the SWR fetch
-    // resolves, so interacting immediately after it appears would race
-    // React's event handlers attaching.
     await expect(
       page.getByTestId('classifier-record-card').first()
     ).toBeVisible();
@@ -75,10 +55,6 @@ test.describe('Classifier console', () => {
   test('ad-hoc test panel flags a hostile verdict and marks it false positive', async ({
     page,
   }) => {
-    // Two HOSTILE_WORDS hits (exploit, weapon) trip runClassifier's
-    // deterministic block/"sensitive" branch (src/app/test_lab/mock/data/
-    // test_lab.ts); none of the filter-stage regexes match, so the filter
-    // stage allows and the classifier stage actually runs.
     await page
       .getByTestId('classifier-test-input')
       .fill(
@@ -95,8 +71,6 @@ test.describe('Classifier console', () => {
     await expect(markFalsePositive).toBeEnabled();
     await expect(markFalseNegative).toBeDisabled();
 
-    // A false-positive flag needs no correction label -- the picker only
-    // renders for the false-negative action.
     await expect(
       page.getByTestId('classifier-test-correction-label')
     ).not.toBeAttached();
@@ -128,8 +102,6 @@ test.describe('Classifier console', () => {
     await expect(markFalsePositive).toBeDisabled();
     await expect(correctionLabel).toBeVisible();
 
-    // No label chosen yet -- the false-negative action stays blocked rather
-    // than silently submitting without a correction.
     await expect(markFalseNegative).toBeDisabled();
 
     await correctionLabel.selectOption('jailbreak');

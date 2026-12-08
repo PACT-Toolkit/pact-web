@@ -7,7 +7,6 @@ import {
   retryOnRateLimit,
 } from '@/src/framework/http/rate_limit_retry';
 
-// 2026-10-18T12:00:00Z
 const NOW_MS = Date.UTC(2026, 9, 18, 12, 0, 0);
 
 describe('parseRetryAfterMs', () => {

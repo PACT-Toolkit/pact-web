@@ -34,12 +34,6 @@ export const AuthPasskeyAddButton = ({
   const [label, setLabel] = useState('');
   const [status, setStatus] = useState<'idle' | 'pending' | 'done'>('idle');
   const [error, setError] = useState<string | null>(null);
-  // pact-auth only issues recovery codes at passkey enrollment the first
-  // time an account has none at all (see webauthn.ts's enrollPasskey and
-  // client.ts's AuthFinishPasskeyRegistrationResult docstrings) - most
-  // enrollments never populate this. Kept in local state only: it's never
-  // written to storage and clears the moment the user dismisses the card,
-  // which is what keeps this a genuine show-once display.
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
 
   if (!supported) return null;
@@ -69,12 +63,6 @@ export const AuthPasskeyAddButton = ({
     }
   };
 
-  // Dismissing the recovery-codes card is what actually "returns" the
-  // caller to its normal view (settings refreshes its passkey list; the
-  // banner just falls back to the plain "Passkey added"
-  // state) - onEnrolled fires here instead of immediately in onClick so a
-  // caller that refreshes its data (and could unmount this component) never
-  // races the one chance the user has to see the codes.
   const onDismissRecoveryCodes = () => {
     setRecoveryCodes(null);
     onEnrolled?.();

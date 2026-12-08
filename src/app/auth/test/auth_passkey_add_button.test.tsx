@@ -6,11 +6,6 @@ import type * as WebauthnModule from '@/src/app/auth/domain/webauthn';
 import { PasskeyError, enrollPasskey } from '@/src/app/auth/domain/webauthn';
 import { AuthPasskeyAddButton } from '@/src/app/auth/ui/passkey/AuthPasskeyAddButton';
 
-// AuthPasskeyAddButton's whole ceremony (navigator.credentials.create +
-// two Next.js route-handler hops) is exercised by mock-mode E2E and
-// webauthn.test.ts, not here - this file is purely about what the button
-// renders once enrollPasskey resolves or rejects, so the domain module is
-// mocked at the boundary instead of driving a real WebAuthn ceremony.
 vi.mock('@/src/app/auth/domain/webauthn', async (importOriginal) => {
   const actual = await importOriginal<typeof WebauthnModule>();
 
@@ -62,8 +57,6 @@ describe('AuthPasskeyAddButton', () => {
     expect(screen.getByTestId('passkey-recovery-codes')).toHaveTextContent(
       'bbb222'
     );
-    // Not returned to the caller yet - the user hasn't acknowledged the
-    // codes.
     expect(onEnrolled).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId('passkey-recovery-codes-done'));
@@ -83,9 +76,6 @@ describe('AuthPasskeyAddButton', () => {
     render((<AuthPasskeyAddButton />) as ReactNode);
     fireEvent.click(screen.getByRole('button', { name: /add a passkey/i }));
 
-    // Still shown even with no onEnrolled callback - dropping issued codes
-    // silently would be a real bug regardless of which surface enrolled
-    // the passkey.
     await screen.findByTestId('passkey-recovery-codes-card');
     fireEvent.click(screen.getByTestId('passkey-recovery-codes-done'));
     expect(

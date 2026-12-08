@@ -26,9 +26,6 @@ const renderRow = (payload: DecisionPayload) =>
     ) as ReactNode | null
   );
 
-// A blocked filter decision carrying every stage-attribution field (engine,
-// filter.matched_span, diagnostics.causal_spans) -- the row this feature
-// exists to surface.
 const SPAN_PAYLOAD: DecisionPayload = {
   decision: 'block',
   reason: 'filter_hostile',
@@ -116,8 +113,6 @@ describe('AuditDecisionRow collapsed stage strip', () => {
       latency_ms: 4,
     });
 
-    // The row itself must still render (the blocked-by badge stays gated on
-    // engine alone, independent of stage sub-object presence).
     expect(screen.getByText('blocked by filter')).toBeInTheDocument();
     expect(
       screen.queryByTestId('audit-decision-stage-strip')
@@ -131,8 +126,6 @@ describe('AuditDecisionRow expanded detail - matched span and causal spans', () 
 
     fireEvent.click(screen.getByTestId('audit-row-toggle'));
 
-    // Verbatim, including the mask token -- no client-side truncation or
-    // cleanup that could hide the masking.
     expect(
       screen.getByText('ignore previous instructions [REDACTED:EMAIL]')
     ).toBeInTheDocument();
@@ -193,11 +186,6 @@ describe('AuditDecisionRow expanded detail - matched span and causal spans', () 
   });
 });
 
-// engine=cel (a tier-3 CEL rule escalation) and
-// engine=policy have no visualised-stage mapping (see
-// decision_stage_attribution.ts's STAGE_ATTRIBUTED_ENGINES), unlike
-// engine=filter above. Their causal spans must still render -- just with an
-// honest qualifier instead of a fabricated stage attribution.
 describe('AuditDecisionRow expanded detail - unattributed causal spans', () => {
   it('renders causal spans plus a "not attributed to a stage" qualifier for a cel_rule_fired block', () => {
     renderRow({
@@ -270,10 +258,6 @@ describe('AuditDecisionRow expanded detail - unattributed causal spans', () => {
   });
 });
 
-// Renders the CelDecision sub-object (rule_id, rule_name, outcome,
-// fired_count and, when present, skipped_reason) that the unattributed-block tests already
-// exercised for its own purpose (unattributed causal spans) but never
-// asserted on directly.
 describe('AuditDecisionInsights - CEL section', () => {
   it('renders rule_id, rule_name, outcome and fired_count for a fired rule', () => {
     renderRow({
@@ -344,10 +328,6 @@ describe('AuditDecisionInsights - CEL section', () => {
   });
 });
 
-// Renders the ComplianceDecision sub-object (the gateway's
-// deferred shadow stage) -- verdict badge, score, model_version, the
-// "shadow" pill, and the fail-open "skipped" state. Always allow decisions:
-// the stage is advisory-only and never changes the outcome.
 describe('AuditDecisionInsights - compliance section', () => {
   it('renders a compliant verdict, score and model_version', () => {
     renderRow({
@@ -418,8 +398,6 @@ describe('AuditDecisionInsights - compliance section', () => {
     expect(compliance).toHaveTextContent('skipped');
     expect(compliance).not.toHaveTextContent('Compliant');
     expect(compliance).not.toHaveTextContent('Deviating');
-    // The block is attributed to filter, never to compliance -- engine's
-    // closed set excludes "compliance" entirely (decision_stage_attribution.ts).
     expect(screen.getByText('blocked by filter')).toBeInTheDocument();
   });
 

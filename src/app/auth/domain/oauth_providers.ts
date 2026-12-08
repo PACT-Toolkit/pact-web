@@ -4,8 +4,6 @@ export type OAuthProvider = {
   iconPath: string;
 };
 
-// Each link hits the server route that mints an authorize URL via
-// pact-auth.StartLogin and 302-redirects to the provider.
 export const OAUTH_PROVIDERS: OAuthProvider[] = [
   {
     id: 'github',

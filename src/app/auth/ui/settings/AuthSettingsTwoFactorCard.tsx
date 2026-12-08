@@ -52,7 +52,6 @@ export const AuthSettingsTwoFactorCard = ({ factors, onChanged }: Props) => {
     try {
       await revokeMutation.trigger({ factorId });
     } catch {
-      // no-op
     } finally {
       setBusyId(null);
     }

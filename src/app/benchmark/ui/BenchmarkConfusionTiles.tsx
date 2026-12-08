@@ -10,13 +10,6 @@ interface BenchmarkConfusionTilesProps {
   counts: RunCounts | undefined;
 }
 
-/**
- * The confusion matrix for a finished job, derived from its `counts`
- * breakdown. Renders nothing when the job predates the breakdown (see
- * benchmark_breakdown.ts) - there is nothing correct to show instead of a
- * matrix of zeros that would misreport an unmeasured job as "no attacks
- * missed."
- */
 export const BenchmarkConfusionTiles = ({
   counts,
 }: BenchmarkConfusionTilesProps) => {

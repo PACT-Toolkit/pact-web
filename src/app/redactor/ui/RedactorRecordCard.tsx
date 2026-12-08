@@ -7,13 +7,6 @@ import { type RedactorRecord } from '@/src/app/redactor/domain/redactor_record';
 import { RedactorSpanList } from '@/src/app/redactor/ui/RedactorSpanList';
 import { formatTimestamp } from '@/src/lib/format_timestamp';
 
-// One redactor-stage decision: verdict badge, engine, span count, and a
-// collapsible detail panel listing each redacted span's entity type and
-// byte offsets. Visually mirrors the badge-row layout of
-// ConsensusRecordCard / AuditDecisionInsights without reusing either
-// directly -- this card's expand target is the span table (RedactorSpanList)
-// rather than a raw-JSON fallback, so it gets its own small toggle instead
-// of reusing ConsensusRawPayloadToggle.
 export const RedactorRecordCard = ({ record }: { record: RedactorRecord }) => {
   const [expanded, setExpanded] = useState(false);
   const { redactor } = record;
