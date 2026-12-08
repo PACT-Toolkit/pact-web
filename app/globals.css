@@ -1,51 +1,16 @@
-/*
- * `source(none)` disables Tailwind v4's automatic content detection and we
- * declare the real source roots explicitly. Auto-detection walks the whole
- * project and follows symlinked tooling dirs (e.g. `.claude/skills ->
- * ../../.shared/skills`) that escape the project root, which crashes
- * Turbopack's CSS pipeline ("FileSystemPath leaves the filesystem root").
- * All of our markup/classes live under `app/` and `src/`.
- */
 @import 'tailwindcss' source(none);
 @source '../app';
 @source '../src';
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Theme tokens - based on the "Zerefez" tweakcn theme
- * (https://tweakcn.com/r/themes/cmozkbc9r000204ifhfvaa5yd), a stark
- * monochrome palette with Inter + JetBrains Mono.
- *
- * Two deliberate departures from the upstream theme:
- *
- *   1. `destructive` is a real red, not pure black. The upstream theme
- *      collapses destructive into primary, which destroys every error
- *      affordance in shadcn/ui (Button variant="destructive", input
- *      validation rings, alert variants, etc.). We restore the
- *      shadcn-default red so error states remain unmistakable.
- *
- *   2. We add semantic `positive` (green) and `warning` (yellow) tokens
- *      alongside `destructive`, so success/warning UI uses semantic
- *      utilities (`text-positive`, `bg-warning`) instead of raw Tailwind
- *      hex pickers (`text-emerald-600 dark:text-emerald-400`).
- */
-
 @theme inline {
   --font-sans: var(--font-inter), 'Inter', 'system-ui', 'sans-serif';
   --font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   --font-serif: var(--font-inter), 'Inter', 'system-ui', 'serif';
 
-  /* Ndot55 dot-matrix display face. Generates a `font-display` utility
-     for splash-style hero numerals and other "screen readout" moments;
-     falls back to the mono stack so the layout stays stable while the
-     font is fetched. */
   --font-display: var(--font-ndot), var(--font-jetbrains-mono), monospace;
 
-  /* Space Grotesk - geometric proportional sans. Generates a `font-grotesk`
-     utility; currently powers the splash screen's percent counter and
-     welcome copy. Falls back to the sans stack so the layout stays stable
-     while the font is fetched. */
   --font-grotesk:
     var(--font-space-grotesk), 'Space Grotesk', 'Inter', 'system-ui',
     'sans-serif';
@@ -65,7 +30,6 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
 
-  /* Status colors: destructive (red), positive (green), warning (yellow). */
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-negative: var(--destructive);
@@ -129,7 +93,6 @@
   --input: oklch(0.9702 0 0);
   --ring: oklch(0 0 0);
 
-  /* Status - overridden vs upstream theme. */
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
   --positive: oklch(0.55 0.18 145);
@@ -137,9 +100,6 @@
   --warning: oklch(0.78 0.16 75);
   --warning-foreground: oklch(0.205 0 0);
 
-  /* Categorical chart palette (blue/red/green/amber/violet).
-     Previously these were greyscale (chroma 0), which resolved to nothing
-     when chart.tsx wrapped them in hsl() and left every line unpainted. */
   --chart-1: oklch(0.6 0.18 250);
   --chart-2: oklch(0.6 0.2 25);
   --chart-3: oklch(0.6 0.16 145);
@@ -175,7 +135,6 @@
   --input: oklch(0.2178 0 0);
   --ring: oklch(0.9702 0 0);
 
-  /* Status - slightly lighter chroma in dark mode for legibility. */
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.145 0 0);
   --positive: oklch(0.74 0.16 145);
@@ -183,7 +142,6 @@
   --warning: oklch(0.83 0.15 80);
   --warning-foreground: oklch(0.145 0 0);
 
-  /* Same categorical hues as :root, lifted in lightness for dark backgrounds. */
   --chart-1: oklch(0.75 0.16 250);
   --chart-2: oklch(0.75 0.18 25);
   --chart-3: oklch(0.75 0.15 145);
@@ -222,10 +180,6 @@
     @apply border-border outline-ring/50;
   }
   html {
-    /* Reserves the vertical scrollbar's width whether or not the page is
-       tall enough to need one, so content (e.g. the Activity log filling
-       in after its initial fetch) never shifts horizontally when the
-       native scrollbar appears. */
     scrollbar-gutter: stable;
   }
   body {
