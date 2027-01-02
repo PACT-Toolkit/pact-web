@@ -47,7 +47,7 @@
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0",
     "@connectrpc/connect": "2.1.2",
-    "@connectrpc/connect-node": "2.1.2",
+    "@connectrpc/connect-node": "2.4.2",
     "@hookform/resolvers": "5.2.2",
     "@paper-design/shaders-react": "^0.0.84",
     "@vercel/analytics": "2.0.1",
